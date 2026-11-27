@@ -1,0 +1,20 @@
+[project]
+name = "library-manager"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "Vittor | Code",email = "vittorguimaraes.git@gmail.com"}
+]
+requires-python = ">=3.15, <4.0"
+dependencies = [
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+test = [
+    "pytest (>=9.2.0,<10.0.0)"
+]
