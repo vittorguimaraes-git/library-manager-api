@@ -41,8 +41,8 @@ poetry run pytest
 
 ## Próximos passos
 
-- [ ] Testes automatizados com pytest
-- [ ] Organização em camadas (models, repository e services)
+- [x] Testes automatizados com pytest
+- [x] Organização em camadas (models, database e services)
 - [ ] API REST com FastAPI
 - [ ] Docker e deploy
 
