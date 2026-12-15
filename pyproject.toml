@@ -7,6 +7,7 @@ authors = [
 ]
 requires-python = ">=3.15, <4.0"
 dependencies = [
+    "email-validator (>=2.4.0,<3.0.0)",
 ]
 
 
