@@ -1,5 +1,6 @@
 from email_validator import validate_email
 from library_manager import Book, User, Loan
+from library_manager.utils.utils import validar_nome
 
 """
 Aplicação das regras de negócios da aplicação
@@ -19,6 +20,9 @@ class ServicesUser:
                 raise ValueError
 
             if not validate_email(email):
+                raise ValueError
+
+            if not validar_nome(nome):
                 raise ValueError
 
         except ValueError:
