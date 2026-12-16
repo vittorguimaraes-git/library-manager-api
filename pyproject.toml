@@ -1,7 +1,7 @@
 [project]
 name = "library-manager"
 version = "0.1.0"
-description = ""
+description = "Gerenciador de bibliotecas"
 authors = [
     {name = "Vittor Guimarães",email = "vittorguimaraes.git@gmail.com"}
 ]
