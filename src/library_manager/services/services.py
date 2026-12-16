@@ -1,5 +1,5 @@
 from email_validator import validate_email
-from library_manager import Book, User, Loan
+from library_manager.models.models import Book, User, Loan
 from library_manager.utils.utils import validar_nome
 
 """
@@ -7,8 +7,8 @@ Aplicação das regras de negócios da aplicação
 """
 
 
-class ServicesUser:
-    """Regras de negócio do usuário"""
+class Services:
+    """Regras de negócio dos models"""
 
     @classmethod
     def criar_usuario(cls, nome, email):
@@ -29,11 +29,3 @@ class ServicesUser:
             return None
 
         return User(nome,email)
-
-
-class ServicesBook:
-    ...
-
-
-class ServicesLoan:
-    ...
