@@ -1,6 +1,8 @@
 import sqlite3
 from pathlib import Path
 from contextlib import closing
+from warnings import warn
+from library_manager.utils.utils import processar_data
 
 
 DB_PATH = Path(__file__).resolve().parents[3] / "data" / "app.db"
@@ -92,7 +94,7 @@ class Database:
             )
 
     @classmethod
-    def inserir_livro(cls, titulo: str, autor: str, ano_publicacao: str):
+    def inserir_livro(cls, titulo: str, autor: str, ano_publicacao: int):
         with closing(cls.conectar()) as conn, conn:
 
             cursor = conn.cursor()
@@ -102,24 +104,33 @@ class Database:
             )
 
     @classmethod
-    def inserir_emprestimo(cls, usuario: str, titulo_livro: str, data: str):
+    def inserir_emprestimo(cls, usuario: str, titulo_livro: str, data: str) -> bool:
 
         try:
-            # Ainda irei implementar a validação de data
+            data_atual = processar_data(data)
             livro = cls.buscar_livro(titulo_livro)
             usuario = cls.buscar_usuario(usuario)
 
-            if livro and usuario is None:
+            if livro is None:
+                warn('Houve um erro ao validar livro')
+                raise ValueError
+
+            if usuario is None:
+                warn('Houve um erro ao validar usuario')
+                raise ValueError
+
+            if data_atual is None:
+                warn('Houve um erro ao validar data')
                 raise ValueError
 
         except ValueError:
-            return None
+            return False
 
         with closing(cls.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
                 "INSERT INTO emprestimos (id_usuario, id_livro, emprestado_em) VALUES (?, ?, ?)"
-            , (usuario["id"], livro["id"], ...)
+            , (usuario["id"], livro["id"], data_atual)
             )
 
-            return None
+            return True
