@@ -1,12 +1,12 @@
 import pytest
-from library_manager import ServicesUser
+from library_manager import Services
 
 
 @pytest.fixture
 def servicer():
-    return ServicesUser()
+    return Services()
 
-class TestServicesUser:
+class TestServices:
 
     @pytest.mark.parametrize(
         'nome, email',
@@ -26,8 +26,5 @@ class TestServicesUser:
         """
 
         assert servicer.criar_usuario(nome, email) is None
-
-
-
 
 
