@@ -1,31 +1,31 @@
-# Alterações de implementação
+# Implementação atual
 
-Este documento registra as mudanças de código atualmente presentes no projeto.
+Este documento descreve os componentes e comportamentos presentes no código.
 
-## Metadados e pacote
+## Organização
 
-- Adicionada uma descrição ao projeto no `pyproject.toml`.
-- A interface pública do pacote exporta `User`, `Book`, `Loan` e `Services`.
-- Removido `src/library_manager/database/database.py`, que continha apenas um esqueleto de classe. A implementação do banco está em `database/db.py`.
+- `src/library_manager/models/models.py` define os modelos `User`, `Book` e `Loan`.
+- `src/library_manager/services/services.py` define `Services`, responsável pela criação validada de usuários e livros.
+- `src/library_manager/database/db.py` define `Database`, com conexão, schema e operações SQLite.
+- `src/library_manager/utils/utils.py` contém validação de nomes e conversão de datas.
+- `tests/` contém testes dos serviços, utilitários e operações de banco.
 
-## Modelos e serviços
-
-- A classe `ServicesUser` foi renomeada para `Services`; os testes de serviço usam esse nome.
-- O serviço importa os modelos diretamente de `library_manager.models.models`, evitando importar o pacote principal.
-- O construtor de `Book` não recebe mais o estado de disponibilidade.
-- O parâmetro `borrowed_at` de `Loan` recebeu anotação de tipo `str`.
+O pacote exporta `User`, `Book`, `Loan` e `Services` em `library_manager`. O acesso ao banco é feito por `library_manager.database.db.Database`.
 
 ## Banco de dados
 
-- O schema define as tabelas `usuarios`, `livros` e `emprestimos`.
-- O e-mail do usuário passou a ser único.
-- As colunas de usuário foram padronizadas para português (`nome`).
-- As colunas de empréstimo agora declaram referências às tabelas de usuários e livros.
-- Foram adicionados métodos para buscar usuários e livros e inserir usuários, livros e empréstimos.
-- `buscar_livro` consulta pelo título e retorna o ano de publicação a partir da coluna correta.
-- O arquivo SQLite é configurado em `data/app.db`; arquivos `.db` desse diretório são ignorados pelo Git.
+- O arquivo padrão é `data/app.db`; a pasta `data` é criada pelo módulo do banco e arquivos `.db` nela são ignorados pelo Git.
+- `Database.criar_tabelas()` cria `usuarios`, `livros` e `emprestimos`, com e-mail único e chaves estrangeiras para os empréstimos.
+- `inserir_usuario()` e `inserir_livro()` persistem registros; `buscar_usuario()` e `buscar_livro()` retornam dicionários ou `None`.
+- `buscar_emprestimo(id_livro)` consulta somente empréstimos ainda não devolvidos.
+- `inserir_emprestimo(usuario, titulo_livro, data)` valida a existência do usuário e do livro, a data e a ausência de outro empréstimo ativo. A data de entrada usa `DD/MM/AAAA` e é gravada no SQLite em formato ISO (`AAAA-MM-DD`). O método retorna `True` em caso de sucesso e `False` quando uma dessas validações, falha.
+- As conexões são fechadas ao final de cada operação; as transações são controladas pelo gerenciador de contexto da conexão.
 
-## Testes
+## Validações e testes
 
-- Os testes de serviço importam e instanciam `Services`.
-- Adicionado `tests/test_database.py`, com uma conexão SQLite em memória para os testes de banco.
+- `Services.criar_usuario()` retorna um `User` ou `None` se os campos ou as validações falharem.
+- `Services.criar_livro()` retorna um `Book` ou `None` se os campos ou as validações falharem.
+- `validar_nome()` verifica caracteres especiais e números; `processar_data()` converte datas de `DD/MM/AAAA` para `datetime.date` ou retorna `None`.
+- Os testes de banco usam um arquivo SQLite temporário configurado por teste, sem compartilhar ou modificar o banco padrão do projeto.
+
+Ainda não há interface de linha de comando, API REST nem operação para registrar devoluções.

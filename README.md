@@ -2,14 +2,16 @@
 
 Sistema de gerenciamento de biblioteca em Python, utilizando SQLite para persistência de dados.
 
-> **Status:** projeto em reestruturação. A arquitetura em camadas já foi iniciada e os testes automatizados estão configurados. Ainda não há interface de linha de comando nem API REST disponível.
+> **Status:** projeto em desenvolvimento. Há modelos, regras de validação e operações SQLite para usuários, livros e empréstimos. Ainda não há interface de linha de comando nem API REST.
 
-## Funcionalidades planejadas
+## Funcionalidades disponíveis
 
-- Cadastro e consulta de usuários
-- Cadastro e consulta de livros
-- Registro de empréstimos e devoluções
-- Validação de dados de entrada
+- Criar usuários e livros com validação pelos serviços
+- Inserir e consultar usuários e livros no SQLite
+- Registrar empréstimos e consultar o empréstimo ativo de um livro
+- Validar nomes e processar datas no formato `DD/MM/AAAA`
+
+O fluxo de devolução de livros ainda não está implementado.
 
 ## Arquitetura
 
@@ -53,7 +55,7 @@ O arquivo pode ser aberto em ferramentas como o DB Browser for SQLite.
 
 ## Uso
 
-Atualmente, o projeto não possui um executável ou interface REST. Os componentes podem ser utilizados por meio dos módulos Python existentes. Por exemplo, para validar e criar um usuário em memória:
+Os componentes podem ser utilizados pelos módulos Python existentes. Os serviços criam objetos validados em memória:
 
 ```python
 from library_manager import Services
@@ -61,7 +63,16 @@ from library_manager import Services
 usuario = Services.criar_usuario("Maria Silva", "maria@example.com")
 ```
 
-A inicialização da aplicação ainda está em desenvolvimento. As tabelas são criadas pelo método `Database.criar_tabelas()`.
+`Services.criar_usuario()` retorna um `User` ou `None` se a validação falhar. `Services.criar_livro()` segue o mesmo padrão para `Book`.
+
+As operações de persistência estão em `library_manager.database.db.Database`:
+
+- `inserir_usuario(nome, email)` e `inserir_livro(titulo, autor, ano_publicacao)` gravam registros.
+- `buscar_usuario(nome)` e `buscar_livro(titulo)` procuram pelo nome e título exatos; retornam um dicionário ou `None`.
+- `inserir_emprestimo(usuario, titulo_livro, data)` recebe a data como `DD/MM/AAAA` e retorna `True` quando registra o empréstimo. Retorna `False` se o usuário ou livro não existir, a data for inválida ou o livro já tiver empréstimo ativo.
+- `buscar_emprestimo(id_livro)` retorna o empréstimo ativo do livro ou `None`.
+
+Erros do SQLite, como violações de unicidade ou de chave estrangeira, são propagados pelas operações de persistência.
 
 ## Testes
 
@@ -71,7 +82,7 @@ Execute a suíte de testes com:
 poetry run pytest
 ```
 
-Os testes cobrem validações auxiliares, regras de criação de usuários e operações básicas com o banco de dados em memória.
+Os testes cobrem validações auxiliares, criação de usuários e livros e operações de busca e empréstimo em um banco SQLite temporário. Eles não alteram `data/app.db`.
 
 ## Qualidade e desenvolvimento
 
@@ -84,7 +95,7 @@ As ferramentas de desenvolvimento incluem:
 
 - [ ] Disponibilizar uma interface de linha de comando
 - [ ] Implementar uma API REST com FastAPI
-- [ ] Completar as operações de empréstimos e devoluções
+- [ ] Implementar o fluxo de devolução de livros
 - [ ] Ampliar a cobertura dos testes
 - [ ] Adicionar Docker e configuração de deploy
 
