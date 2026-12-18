@@ -1,10 +1,8 @@
 from email_validator import validate_email
 from warnings import warn
-from library_manager.models.models import Book, User, Loan
 from library_manager.utils.utils import validar_nome, processar_data
 from library_manager.database.db import Database
 
-# Trocar a criação de uma classe pelas classes de inserimento ao banco
 
 """
 Aplicação das regras de negócios da aplicação
@@ -13,15 +11,15 @@ Aplicação das regras de negócios da aplicação
 
 class Services:
     """Regras de negócio"""
-    DB = Database()
 
-    @classmethod
-    def criar_banco(cls):
-        cls.DB.criar_tabelas()
+    def __init__(self, database: Database | None = None):
+        self.database = database if database is not None else Database()
+
+    def criar_banco(self):
+        self.database.criar_tabelas()
         return True
 
-    @classmethod
-    def cadastrar_usuario(cls, nome, email):
+    def cadastrar_usuario(self, nome, email):
         try:
             if not nome.strip() or not email.strip():
                 warn('Preencha todos os campos.')
@@ -41,13 +39,12 @@ class Services:
         except ValueError:
             return False
 
-        cls.DB.inserir_usuario(nome, email)
+        self.database.inserir_usuario(nome, email)
 
         return True
 
 
-    @classmethod
-    def cadastrar_livro(cls, titulo: str, autor: str, ano: int):
+    def cadastrar_livro(self, titulo: str, autor: str, ano: int):
         try:
             tipo_ano = isinstance(ano, int)
 
@@ -63,14 +60,13 @@ class Services:
         except (ValueError, TypeError):
             return False
 
-        cls.DB.inserir_livro(titulo, autor, ano)
+        self.database.inserir_livro(titulo, autor, ano)
 
         return True
 
 
 
-    @classmethod
-    def registrar_emprestimo(cls, email_usuario: str, titulo_livro: str, data: str):
+    def registrar_emprestimo(self, email_usuario: str, titulo_livro: str, data: str):
         try:
 
             if not email_usuario.strip() or not titulo_livro.strip() or not data.strip():
@@ -84,4 +80,4 @@ class Services:
         except ValueError:
             return False
 
-        return cls.DB.inserir_emprestimo(email_usuario, titulo_livro, data)
+        return self.database.inserir_emprestimo(email_usuario, titulo_livro, data)

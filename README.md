@@ -48,7 +48,7 @@ poetry install
 O banco SQLite fica em `data/app.db`. Para criar o arquivo e as tabelas, execute:
 
 ```bash
-poetry run python -c "from library_manager.database.db import Database; Database.criar_tabelas()"
+poetry run python -c "from library_manager.database.db import Database; Database().criar_tabelas()"
 ```
 
 O arquivo pode ser aberto em ferramentas como o DB Browser for SQLite.
@@ -60,14 +60,18 @@ Os componentes podem ser utilizados pelos módulos Python existentes. Os serviç
 ```python
 from library_manager import Services
 
-Services.cadastrar_usuario("Maria Silva", "maria@example.com")
-Services.cadastrar_livro("1984", "George Orwell", 1949)
-Services.registrar_emprestimo("maria@example.com", "1984", "18/12/2026")
+services = Services()
+services.criar_banco()
+services.cadastrar_usuario("Maria Silva", "maria@example.com")
+services.cadastrar_livro("1984", "George Orwell", 1949)
+services.registrar_emprestimo("maria@example.com", "1984", "18/12/2026")
 ```
 
-`cadastrar_usuario()` e `cadastrar_livro()` retornam `True` após persistir os dados; falhas de validação retornam `None`. `registrar_emprestimo()` retorna `True` se o empréstimo for registrado e `False` se os dados forem inválidos ou o usuário/livro não existir, ou se o livro já estiver emprestado.
+`cadastrar_usuario()` e `cadastrar_livro()` retornam `True` após persistir os dados e `False` se a validação falhar. `registrar_emprestimo()` retorna `True` se o empréstimo for registrado e `False` se os dados forem inválidos, o usuário/livro não existir ou o livro já estiver emprestado.
 
-As operações de persistência estão em `library_manager.database.db.Database`:
+`Services` aceita uma dependência de banco no construtor (`Services(database=...)`), permitindo substituir o banco em testes ou em outras configurações.
+
+As operações de persistência estão em `library_manager.database.db.Database`. Cada instância pode receber um caminho de banco (`Database(path)`); sem caminho, usa `data/app.db`.
 
 - `inserir_usuario(nome, email)` e `inserir_livro(titulo, autor, ano_publicacao)` gravam registros.
 - `buscar_usuario(email)` e `buscar_livro(titulo)` procuram pelo e-mail e título exatos; retornam objetos `User` e `Book`, respectivamente, ou `None`.

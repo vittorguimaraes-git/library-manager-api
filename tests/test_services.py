@@ -1,18 +1,17 @@
 import pytest
 from library_manager import Services
-from library_manager.database import db
+from library_manager.database.db import Database
 
 
 @pytest.fixture
-def banco_teste(tmp_path, monkeypatch):
-    caminho_banco = tmp_path / "test.db"
-    monkeypatch.setattr(db, "DB_PATH", caminho_banco)
-    db.Database.criar_tabelas()
-    return caminho_banco
+def banco_teste(tmp_path):
+    database = Database(tmp_path / "test.db")
+    database.criar_tabelas()
+    return database
 
 @pytest.fixture
-def servicer():
-    return Services()
+def servicer(banco_teste):
+    return Services(database=banco_teste)
 
 class TestServices:
     @pytest.mark.parametrize(
@@ -75,7 +74,7 @@ class TestServices:
 
         assert result is True
 
-        emprestimos = db.Database.buscar('emprestimos')
+        emprestimos = servicer.database.buscar('emprestimos')
         assert len(emprestimos) == 1
 
     def test_registrar_emprestimo_deve_falhar_se_usuario_nao_existir(
@@ -89,4 +88,4 @@ class TestServices:
 
         assert result is False
 
-        assert db.Database.buscar('emprestimos') == []
+        assert servicer.database.buscar('emprestimos') == []

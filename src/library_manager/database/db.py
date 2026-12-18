@@ -6,20 +6,20 @@ from library_manager.utils.utils import processar_data
 from library_manager.models.models import Loan, Book, User
 
 
-DB_PATH = Path(__file__).resolve().parents[3] / "data" / "app.db"
-DB_PATH.parent.mkdir(exist_ok=True)
+DEFAULT_DB_PATH = Path(__file__).resolve().parents[3] / "data" / "app.db"
 
 
 class Database:
+    def __init__(self, path: str | Path | None = None):
+        self.path = Path(path) if path is not None else DEFAULT_DB_PATH
+        self.path.parent.mkdir(parents=True, exist_ok=True)
 
-    @classmethod
-    def conectar(cls):
-        conn = sqlite3.connect(DB_PATH)
+    def conectar(self):
+        conn = sqlite3.connect(self.path)
         conn.execute("PRAGMA foreign_keys = ON")
         return conn
 
-    @classmethod
-    def criar_tabelas(cls):
+    def criar_tabelas(self):
 
         colunas = {
             "usuarios": "id INTEGER PRIMARY KEY, "
@@ -38,14 +38,13 @@ class Database:
                             "devolvido_em DATE"
         }
 
-        with closing(cls.conectar()) as conn, conn:
+        with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(f"CREATE TABLE IF NOT EXISTS usuarios ({colunas["usuarios"]})")
             cursor.execute(f"CREATE TABLE IF NOT EXISTS livros ({colunas["livros"]})")
             cursor.execute(f"CREATE TABLE IF NOT EXISTS emprestimos ({colunas["emprestimos"]})")
 
-    @classmethod
-    def buscar(cls, nome_tabela: str):
+    def buscar(self, nome_tabela: str):
         try:
             tabelas = {"usuarios": "usuarios", "livros": "livros", "emprestimos": "emprestimos"}
 
@@ -57,16 +56,15 @@ class Database:
             return False
 
 
-        with closing(cls.conectar()) as conn, conn:
+        with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(f"SELECT * FROM {tabelas[nome_tabela]}")
             dados = cursor.fetchall()
 
             return dados
 
-    @classmethod
-    def buscar_livro(cls, titulo: str) -> Book | None:
-        with closing(cls.conectar()) as conn, conn:
+    def buscar_livro(self, titulo: str) -> Book | None:
+        with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
                 f"SELECT * FROM livros WHERE titulo = ?", (titulo.strip(),)
@@ -80,9 +78,8 @@ class Database:
 
             return Book(dados[0], dados[1], dados[2], dados[3])
 
-    @classmethod
-    def buscar_usuario(cls, email: str) -> User | None:
-        with closing(cls.conectar()) as conn, conn:
+    def buscar_usuario(self, email: str) -> User | None:
+        with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
                 "SELECT * FROM usuarios WHERE email = ?", (email.strip(),)
@@ -94,9 +91,8 @@ class Database:
 
             return User(dados[0], dados[1], dados[2])
 
-    @classmethod
-    def buscar_emprestimo(cls, id_livro: int) -> Loan | None:
-        with closing(cls.conectar()) as conn, conn:
+    def buscar_emprestimo(self, id_livro: int) -> Loan | None:
+        with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
                 'SELECT * FROM emprestimos WHERE devolvido_em is NULL and id_livro = ?',
@@ -109,9 +105,8 @@ class Database:
 
             return Loan(dados[0], dados[1], dados[2], dados[3], dados[4])
 
-    @classmethod
-    def inserir_usuario(cls, nome: str, email: str):
-        with closing(cls.conectar()) as conn, conn:
+    def inserir_usuario(self, nome: str, email: str):
+        with closing(self.conectar()) as conn, conn:
 
             cursor = conn.cursor()
             cursor.execute(
@@ -119,9 +114,8 @@ class Database:
                 (nome,email)
             )
 
-    @classmethod
-    def inserir_livro(cls, titulo: str, autor: str, ano_publicacao: int):
-        with closing(cls.conectar()) as conn, conn:
+    def inserir_livro(self, titulo: str, autor: str, ano_publicacao: int):
+        with closing(self.conectar()) as conn, conn:
 
             cursor = conn.cursor()
             cursor.execute(
@@ -129,17 +123,16 @@ class Database:
                 (titulo,autor,ano_publicacao)
             )
 
-    @classmethod
-    def inserir_emprestimo(cls, email_usuario: str, titulo_livro: str, data: str) -> bool:
+    def inserir_emprestimo(self, email_usuario: str, titulo_livro: str, data: str) -> bool:
 
         try:
-            livro = cls.buscar_livro(titulo_livro.strip())
+            livro = self.buscar_livro(titulo_livro.strip())
 
             if livro is None:
                 warn('Livro não encontrado')
                 raise ValueError
 
-            usuario = cls.buscar_usuario(email_usuario.strip())
+            usuario = self.buscar_usuario(email_usuario.strip())
 
             if usuario is None:
                 warn('Usuario não encontrado')
@@ -153,7 +146,7 @@ class Database:
 
             data_sqlite = data_atual.isoformat()
 
-            emprestado = cls.buscar_emprestimo(livro.id)
+            emprestado = self.buscar_emprestimo(livro.id)
 
             if emprestado:
                 warn('Esse livro já foi emprestado')
@@ -162,7 +155,7 @@ class Database:
         except ValueError:
             return False
 
-        with closing(cls.conectar()) as conn, conn:
+        with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
                 "INSERT INTO emprestimos (id_usuario, id_livro, emprestado_em) VALUES (?, ?, ?)"
