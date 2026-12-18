@@ -1,7 +1,10 @@
 from email_validator import validate_email
 from warnings import warn
 from library_manager.models.models import Book, User, Loan
-from library_manager.utils.utils import validar_nome
+from library_manager.utils.utils import validar_nome, processar_data
+from library_manager.database.db import Database
+
+# Trocar a criação de uma classe pelas classes de inserimento ao banco
 
 """
 Aplicação das regras de negócios da aplicação
@@ -9,10 +12,16 @@ Aplicação das regras de negócios da aplicação
 
 
 class Services:
-    """Regras de negócio dos models"""
+    """Regras de negócio"""
+    DB = Database()
 
     @classmethod
-    def criar_usuario(cls, nome, email):
+    def criar_banco(cls):
+        cls.DB.criar_tabelas()
+        return True
+
+    @classmethod
+    def cadastrar_usuario(cls, nome, email):
         try:
             if not nome.strip() or not email.strip():
                 warn('Preencha todos os campos.')
@@ -30,12 +39,15 @@ class Services:
                 raise ValueError
 
         except ValueError:
-            return None
+            return False
 
-        return User(nome.strip(),email.strip())
+        cls.DB.inserir_usuario(nome, email)
+
+        return True
+
 
     @classmethod
-    def criar_livro(cls, titulo: str, autor: str, ano: int):
+    def cadastrar_livro(cls, titulo: str, autor: str, ano: int):
         try:
             tipo_ano = isinstance(ano, int)
 
@@ -49,10 +61,27 @@ class Services:
                 warn('O ano deve ser um tipo inteiro')
                 raise TypeError
         except (ValueError, TypeError):
-            return None
+            return False
 
-        return Book(titulo.strip(),autor.strip(),ano)
+        cls.DB.inserir_livro(titulo, autor, ano)
+
+        return True
+
+
 
     @classmethod
-    def criar_emprestimo(cls, id_usuario, id_livro, data):
-        ...
+    def registrar_emprestimo(cls, email_usuario: str, titulo_livro: str, data: str):
+        try:
+
+            if not email_usuario.strip() or not titulo_livro.strip() or not data.strip():
+                warn('Preencha todos os campos.')
+                raise ValueError
+
+            if processar_data(data.strip()) is None:
+                warn('Data invalida')
+                raise ValueError
+
+        except ValueError:
+            return False
+
+        return cls.DB.inserir_emprestimo(email_usuario, titulo_livro, data)

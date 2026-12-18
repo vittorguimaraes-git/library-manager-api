@@ -55,21 +55,23 @@ O arquivo pode ser aberto em ferramentas como o DB Browser for SQLite.
 
 ## Uso
 
-Os componentes podem ser utilizados pelos módulos Python existentes. Os serviços criam objetos validados em memória:
+Os componentes podem ser utilizados pelos módulos Python existentes. Os serviços validam os dados e persistem os registros:
 
 ```python
 from library_manager import Services
 
-usuario = Services.criar_usuario("Maria Silva", "maria@example.com")
+Services.cadastrar_usuario("Maria Silva", "maria@example.com")
+Services.cadastrar_livro("1984", "George Orwell", 1949)
+Services.registrar_emprestimo("maria@example.com", "1984", "18/12/2026")
 ```
 
-`Services.criar_usuario()` retorna um `User` ou `None` se a validação falhar. `Services.criar_livro()` segue o mesmo padrão para `Book`.
+`cadastrar_usuario()` e `cadastrar_livro()` retornam `True` após persistir os dados; falhas de validação retornam `None`. `registrar_emprestimo()` retorna `True` se o empréstimo for registrado e `False` se os dados forem inválidos ou o usuário/livro não existir, ou se o livro já estiver emprestado.
 
 As operações de persistência estão em `library_manager.database.db.Database`:
 
 - `inserir_usuario(nome, email)` e `inserir_livro(titulo, autor, ano_publicacao)` gravam registros.
-- `buscar_usuario(nome)` e `buscar_livro(titulo)` procuram pelo nome e título exatos; retornam um dicionário ou `None`.
-- `inserir_emprestimo(usuario, titulo_livro, data)` recebe a data como `DD/MM/AAAA` e retorna `True` quando registra o empréstimo. Retorna `False` se o usuário ou livro não existir, a data for inválida ou o livro já tiver empréstimo ativo.
+- `buscar_usuario(email)` e `buscar_livro(titulo)` procuram pelo e-mail e título exatos; retornam objetos `User` e `Book`, respectivamente, ou `None`.
+- `inserir_emprestimo(email_usuario, titulo_livro, data)` recebe a data como `DD/MM/AAAA` e retorna `True` quando registra o empréstimo. Retorna `False` se o usuário ou livro não existir, a data for inválida ou o livro já tiver empréstimo ativo.
 - `buscar_emprestimo(id_livro)` retorna o empréstimo ativo do livro ou `None`.
 
 Erros do SQLite, como violações de unicidade ou de chave estrangeira, são propagados pelas operações de persistência.
