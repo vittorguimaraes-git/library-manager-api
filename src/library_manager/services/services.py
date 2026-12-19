@@ -1,3 +1,4 @@
+from datetime import date
 from email_validator import validate_email
 from warnings import warn
 from library_manager.utils.utils import validar_nome, processar_data
@@ -13,71 +14,159 @@ class Services:
     """Regras de negócio"""
 
     def __init__(self, database: Database | None = None):
+        """Inicializa serviços com banco fornecido ou uma instância padrão."""
         self.database = database if database is not None else Database()
 
-    def criar_banco(self):
+    def criar_banco(self) -> bool:
+        """Cria as tabelas necessárias no banco e retorna True."""
         self.database.criar_tabelas()
         return True
 
-    def cadastrar_usuario(self, nome, email):
+    def cadastrar_usuario(self, nome: object, email: object) -> bool:
+        """Cadastra usuário se nome e e-mail forem textos válidos.
+
+        O nome não pode estar vazio, deve ter ao menos cinco caracteres e não
+        pode conter números ou caracteres especiais. O e-mail deve ser válido.
+        Retorna False quando alguma validação falha; caso contrário, persiste
+        o usuário e retorna True.
+        """
         try:
+            if not isinstance(nome, str) or not isinstance(email, str):
+                warn("Nome e e-mail devem ser textos.")
+                raise TypeError
+
             if not nome.strip() or not email.strip():
-                warn('Preencha todos os campos.')
+                warn("Preencha todos os campos.")
                 raise ValueError
 
             elif len(nome) < 5:
-                warn('O nome deve ter mais de 5 caracteres')
+                warn("O nome deve ter mais de 5 caracteres")
                 raise ValueError
 
             if not validate_email(email):
-                warn('O e-mail inserido é inválido')
+                warn("O e-mail inserido é inválido")
                 raise ValueError
 
             if not validar_nome(nome):
                 raise ValueError
 
-        except ValueError:
+        except ValueError, TypeError:
             return False
 
         self.database.inserir_usuario(nome, email)
 
         return True
 
+    def cadastrar_livro(self, titulo: object, autor: object, ano: object) -> bool:
+        """Cadastra livro com título e autor não vazios e ano inteiro positivo.
 
-    def cadastrar_livro(self, titulo: str, autor: str, ano: int):
+        Retorna False quando algum campo tem tipo inválido, está vazio ou o ano
+        não é positivo; caso contrário, persiste o livro e retorna True.
+        """
         try:
-            tipo_ano = isinstance(ano, int)
+            if not isinstance(titulo, str) or not isinstance(autor, str):
+                warn("Título e autor devem ser textos.")
+                raise TypeError
+
+            if not isinstance(ano, int) or isinstance(ano, bool):
+                warn("O ano deve ser um tipo inteiro")
+                raise TypeError
 
             if not autor.strip() or not titulo.strip() or not ano:
-                warn('Preencha todos os campos.')
+                warn("Preencha todos os campos.")
                 raise ValueError
             if ano <= 0:
-                warn('O ano deve ser maior que 0')
+                warn("O ano deve ser maior que 0")
                 raise ValueError
-            if not tipo_ano:
-                warn('O ano deve ser um tipo inteiro')
-                raise TypeError
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             return False
 
         self.database.inserir_livro(titulo, autor, ano)
 
         return True
 
+    def registrar_emprestimo(
+        self, email_usuario: object, titulo_livro: object, data: object
+    ) -> bool:
+        """Registra empréstimo com e-mail, título e data não vazios.
 
-
-    def registrar_emprestimo(self, email_usuario: str, titulo_livro: str, data: str):
+        Os campos devem ser textos e a data deve estar no formato DD/MM/AAAA.
+        A camada de banco também valida se usuário e livro existem e se o livro
+        não possui empréstimo ativo. Retorna True em sucesso e False se uma
+        validação impedir o empréstimo.
+        """
         try:
+            if (
+                not isinstance(email_usuario, str)
+                or not isinstance(titulo_livro, str)
+                or not isinstance(data, str)
+            ):
+                warn("E-mail, título e data devem ser textos.")
+                raise TypeError
 
-            if not email_usuario.strip() or not titulo_livro.strip() or not data.strip():
-                warn('Preencha todos os campos.')
+            if (
+                not email_usuario.strip()
+                or not titulo_livro.strip()
+                or not data.strip()
+            ):
+                warn("Preencha todos os campos.")
                 raise ValueError
 
             if processar_data(data.strip()) is None:
-                warn('Data invalida')
+                warn("Data invalida")
                 raise ValueError
 
-        except ValueError:
+        except ValueError, TypeError:
             return False
 
         return self.database.inserir_emprestimo(email_usuario, titulo_livro, data)
+
+    def registrar_devolucao(
+        self, id_livro: object, data_devolucao: object
+    ) -> bool:
+        """Registra a devolução do empréstimo ativo do livro informado.
+
+        O ID deve ser um inteiro positivo (booleanos não são aceitos) e a data
+        deve ser um texto válido no formato DD/MM/AAAA, não anterior à data do
+        empréstimo. Retorna False se os dados forem inválidos ou não houver
+        empréstimo ativo; caso contrário, retorna o resultado da persistência.
+        """
+        try:
+            if not isinstance(id_livro, int) or isinstance(id_livro, bool):
+                warn("O ID deve ser um inteiro")
+                raise TypeError
+
+            if not isinstance(data_devolucao, str):
+                warn("Data deve ser uma string")
+                raise TypeError
+
+            if not id_livro or not data_devolucao:
+                warn("Preencha todos os campos.")
+                raise ValueError
+
+            if id_livro <= 0:
+                warn("O ID deve ser maior que 0")
+                raise ValueError
+
+            data_processada = processar_data(data_devolucao.strip())
+
+            if data_processada is None:
+                warn("Data invalida")
+                raise ValueError
+
+            data_emprestimo = self.database.buscar_emprestimo_ativo(id_livro)
+
+            if data_emprestimo is None:
+                warn("Emprestimo não encontrado")
+                raise ValueError
+
+            data_emprestimo_processada = date.fromisoformat(
+                data_emprestimo.borrowed_at
+            )
+            if data_processada < data_emprestimo_processada:
+                warn("A data de devolução não pode ser anterior a de emprestimo")
+                raise ValueError
+
+        except ValueError, TypeError:
+            return False
+        return self.database.retirar_emprestimo(id_livro, data_devolucao)
