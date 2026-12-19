@@ -8,10 +8,11 @@ Sistema de gerenciamento de biblioteca em Python, utilizando SQLite para persist
 
 - Criar usuários e livros com validação pelos serviços
 - Inserir e consultar usuários e livros no SQLite
-- Registrar empréstimos e consultar o empréstimo ativo de um livro
+- Registrar empréstimos, consultar empréstimos ativos e buscar por ID
+- Registrar devoluções, validando data e existência de empréstimo ativo
 - Validar nomes e processar datas no formato `DD/MM/AAAA`
 
-O fluxo de devolução de livros ainda não está implementado.
+Ainda não há interface de linha de comando nem API REST.
 
 ## Arquitetura
 
@@ -67,16 +68,18 @@ services.cadastrar_livro("1984", "George Orwell", 1949)
 services.registrar_emprestimo("maria@example.com", "1984", "18/12/2026")
 ```
 
-`cadastrar_usuario()` e `cadastrar_livro()` retornam `True` após persistir os dados e `False` se a validação falhar. `registrar_emprestimo()` retorna `True` se o empréstimo for registrado e `False` se os dados forem inválidos, o usuário/livro não existir ou o livro já estiver emprestado.
+`cadastrar_usuario()` e `cadastrar_livro()` retornam `True` após persistir os dados e `False` se a validação falhar. `registrar_emprestimo()` retorna `True` se o empréstimo for registrado e `False` se os dados forem inválidos, o usuário/livro não existir ou o livro já estiver emprestado. `registrar_devolucao(id_livro, data)` registra a devolução do empréstimo ativo daquele livro; a data deve estar no formato `DD/MM/AAAA` e não pode ser anterior à data do empréstimo.
 
 `Services` aceita uma dependência de banco no construtor (`Services(database=...)`), permitindo substituir o banco em testes ou em outras configurações.
 
 As operações de persistência estão em `library_manager.database.db.Database`. Cada instância pode receber um caminho de banco (`Database(path)`); sem caminho, usa `data/app.db`.
 
 - `inserir_usuario(nome, email)` e `inserir_livro(titulo, autor, ano_publicacao)` gravam registros.
-- `buscar_usuario(email)` e `buscar_livro(titulo)` procuram pelo e-mail e título exatos; retornam objetos `User` e `Book`, respectivamente, ou `None`.
+- `buscar_usuario(email)` e `buscar_livro(titulo)` procuram pelo e-mail e título; retornam objetos `User` e `Book`, respectivamente, ou `None`. A busca de livro não diferencia maiúsculas de minúsculas.
 - `inserir_emprestimo(email_usuario, titulo_livro, data)` recebe a data como `DD/MM/AAAA` e retorna `True` quando registra o empréstimo. Retorna `False` se o usuário ou livro não existir, a data for inválida ou o livro já tiver empréstimo ativo.
-- `buscar_emprestimo(id_livro)` retorna o empréstimo ativo do livro ou `None`.
+- `buscar_emprestimo_ativo(id_livro)` retorna o objeto `Loan` ativo do livro ou `None`.
+- `buscar_emprestimo_por_id(id_emprestimo)` retorna o objeto `Loan` pelo ID, esteja ativo ou devolvido, ou `None`.
+- `retirar_emprestimo(id_livro, data)` registra a devolução do empréstimo ativo e retorna `True` em sucesso ou `False` se não houver empréstimo ativo ou a data for inválida.
 
 Erros do SQLite, como violações de unicidade ou de chave estrangeira, são propagados pelas operações de persistência.
 
@@ -101,7 +104,6 @@ As ferramentas de desenvolvimento incluem:
 
 - [ ] Disponibilizar uma interface de linha de comando
 - [ ] Implementar uma API REST com FastAPI
-- [ ] Implementar o fluxo de devolução de livros
 - [ ] Ampliar a cobertura dos testes
 - [ ] Adicionar Docker e configuração de deploy
 
