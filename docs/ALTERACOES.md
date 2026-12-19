@@ -1,31 +1,35 @@
 # Implementação atual
 
-Este documento descreve os componentes e comportamentos presentes no código.
+Este documento resume a estrutura e os comportamentos disponíveis no projeto.
 
 ## Organização
 
 - `src/library_manager/models/models.py` define os modelos `User`, `Book` e `Loan`.
-- `src/library_manager/services/services.py` define `Services`, responsável pela criação validada de usuários e livros.
-- `src/library_manager/database/db.py` define `Database`, com conexão, schema e operações SQLite.
+- `src/library_manager/services/services.py` define `Services`, que valida entradas e coordena as operações da aplicação.
+- `src/library_manager/database/db.py` define `Database`, responsável pelo schema e pela persistência SQLite.
 - `src/library_manager/utils/utils.py` contém validação de nomes e conversão de datas.
-- `tests/` contém testes dos serviços, utilitários e operações de banco.
+- `tests/` contém testes de serviços, utilitários e banco de dados.
 
-O pacote exporta `User`, `Book`, `Loan` e `Services` em `library_manager`. O acesso ao banco é feito por `library_manager.database.db.Database`.
+O pacote `library_manager` exporta `User`, `Book`, `Loan` e `Services`.
 
 ## Banco de dados
 
-- O arquivo padrão é `data/app.db`; a pasta `data` é criada pelo módulo do banco e arquivos `.db` nela são ignorados pelo Git.
-- `Database.criar_tabelas()` cria `usuarios`, `livros` e `emprestimos`, com e-mail único e chaves estrangeiras para os empréstimos.
-- `inserir_usuario()` e `inserir_livro()` persistem registros; `buscar_usuario()` e `buscar_livro()` retornam dicionários ou `None`.
-- `buscar_emprestimo(id_livro)` consulta somente empréstimos ainda não devolvidos.
-- `inserir_emprestimo(usuario, titulo_livro, data)` valida a existência do usuário e do livro, a data e a ausência de outro empréstimo ativo. A data de entrada usa `DD/MM/AAAA` e é gravada no SQLite em formato ISO (`AAAA-MM-DD`). O método retorna `True` em caso de sucesso e `False` quando uma dessas validações, falha.
-- As conexões são fechadas ao final de cada operação; as transações são controladas pelo gerenciador de contexto da conexão.
+- O caminho padrão é `data/app.db`. `Database(path)` permite fornecer outro caminho, como o arquivo temporário usado nos testes.
+- `Database.criar_tabelas()` cria as tabelas `usuarios`, `livros` e `emprestimos`. E-mails são únicos e empréstimos têm chaves estrangeiras para usuários e livros.
+- `buscar(nome_tabela)` retorna as linhas da tabela permitida; para nome não reconhecido, retorna `False`.
+- `buscar_usuario(email)` e `buscar_livro(titulo)` retornam instâncias de `User` e `Book`, ou `None`. A busca de livro não diferencia maiúsculas de minúsculas.
+- `buscar_emprestimo_ativo(id_livro)` retorna o `Loan` ativo do livro, ou `None`. `buscar_emprestimo_por_id(id_emprestimo)` também encontra empréstimos já devolvidos.
+- `inserir_usuario()` e `inserir_livro()` persistem registros. Títulos são armazenados em minúsculas.
+- `inserir_emprestimo(email_usuario, titulo_livro, data)` valida a existência do usuário e do livro, o formato da data (`DD/MM/AAAA`) e se o livro já tem empréstimo ativo. Retorna `True` em sucesso ou `False` quando uma validação falha; a data é persistida em ISO (`AAAA-MM-DD`).
+- `retirar_emprestimo(id_livro, data)` registra a devolução do empréstimo ativo e retorna `True` em sucesso ou `False` se não houver empréstimo ativo ou a data não puder ser processada.
+- As conexões são fechadas ao final de cada operação, e as transações são controladas pelo contexto da conexão.
 
-## Validações e testes
+## Serviços e validações
 
-- `Services.criar_usuario()` retorna um `User` ou `None` se os campos ou as validações falharem.
-- `Services.criar_livro()` retorna um `Book` ou `None` se os campos ou as validações falharem.
-- `validar_nome()` verifica caracteres especiais e números; `processar_data()` converte datas de `DD/MM/AAAA` para `datetime.date` ou retorna `None`.
-- Os testes de banco usam um arquivo SQLite temporário configurado por teste, sem compartilhar ou modificar o banco padrão do projeto.
+- `Services.cadastrar_usuario()` valida nome e e-mail; `Services.cadastrar_livro()` valida título, autor e ano. Ambos retornam `True` em sucesso ou `False` se os dados não passarem pelas validações.
+- `Services.registrar_emprestimo()` valida os tipos, campos obrigatórios e formato da data, e delega ao banco a verificação de usuário, livro e disponibilidade.
+- `Services.registrar_devolucao()` exige ID de livro inteiro positivo, data válida e não anterior ao empréstimo, além de um empréstimo ativo.
+- `validar_nome()` rejeita números e caracteres especiais. `processar_data()` converte `DD/MM/AAAA` para `datetime.date` ou retorna `None`.
+- Os testes usam arquivos SQLite temporários e não compartilham o banco padrão `data/app.db`.
 
-Ainda não há interface de linha de comando, API REST nem operação para registrar devoluções.
+O projeto ainda não possui interface de linha de comando nem API REST.
