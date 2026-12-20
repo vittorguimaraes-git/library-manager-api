@@ -1,6 +1,8 @@
 from datetime import datetime
+
 import pytest
-from library_manager.utils.utils import validar_nome, processar_data
+
+from library_manager.utils.utils import processar_data, validar_nome
 
 
 class TestUtils:

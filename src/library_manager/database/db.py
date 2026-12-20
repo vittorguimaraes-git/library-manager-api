@@ -1,10 +1,10 @@
 import sqlite3
-from pathlib import Path
 from contextlib import closing
+from pathlib import Path
 from warnings import warn
-from library_manager.utils.utils import processar_data
-from library_manager.models.models import Loan, Book, User
 
+from library_manager.models.models import Book, Loan, User
+from library_manager.utils.utils import processar_data
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[3] / "data" / "app.db"
 

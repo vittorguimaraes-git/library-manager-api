@@ -1,9 +1,10 @@
 from datetime import date
-from email_validator import validate_email
 from warnings import warn
-from library_manager.utils.utils import validar_nome, processar_data
-from library_manager.database.db import Database
 
+from email_validator import validate_email
+
+from library_manager.database.db import Database
+from library_manager.utils.utils import processar_data, validar_nome
 
 """
 Aplicação das regras de negócios da aplicação
