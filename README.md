@@ -2,7 +2,7 @@
 
 Sistema de gerenciamento de biblioteca em Python, utilizando SQLite para persistência de dados.
 
-> **Status:** projeto em desenvolvimento. Há modelos, regras de validação e operações SQLite para usuários, livros e empréstimos. Ainda não há interface de linha de comando nem API REST.
+> **Status:** projeto em desenvolvimento. Há modelos, regras de validação, operações SQLite e uma interface de linha de comando (CLI) para usuários, livros e empréstimos. Ainda não há API REST.
 
 ## Funcionalidades disponíveis
 
@@ -11,8 +11,7 @@ Sistema de gerenciamento de biblioteca em Python, utilizando SQLite para persist
 - Registrar empréstimos, consultar empréstimos ativos e buscar por ID
 - Registrar devoluções, validando data e existência de empréstimo ativo
 - Validar nomes e processar datas no formato `DD/MM/AAAA`
-
-Ainda não há interface de linha de comando nem API REST.
+- Usar as funcionalidades pelo CLI no terminal
 
 ## Arquitetura
 
@@ -20,6 +19,7 @@ O registro das alterações de implementação está em [`docs/ALTERACOES.md`](d
 
 ```text
 src/library_manager/
+├── cli.py      # interface de linha de comando
 ├── database/   # conexão e operações SQLite
 ├── models/     # entidades User, Book e Loan
 ├── services/   # regras de negócio
@@ -52,11 +52,19 @@ O banco SQLite fica em `data/app.db`. Para criar o arquivo e as tabelas, execute
 poetry run python -c "from library_manager.database.db import Database; Database().criar_tabelas()"
 ```
 
-O arquivo pode ser aberto em ferramentas como o DB Browser for SQLite.
+O CLI cria as tabelas automaticamente ao iniciar. O arquivo pode ser aberto em ferramentas como o DB Browser for SQLite.
 
 ## Uso
 
-Os componentes podem ser utilizados pelos módulos Python existentes. Os serviços validam os dados e persistem os registros:
+Depois de instalar o projeto com `poetry install`, inicie o CLI com:
+
+```bash
+poetry run library-manager
+```
+
+O menu permite cadastrar usuários e livros, registrar empréstimos e devoluções ou sair. Informe as datas no formato `DD/MM/AAAA`.
+
+Os serviços também podem ser utilizados diretamente pelos módulos Python:
 
 ```python
 from library_manager import Services
@@ -102,7 +110,6 @@ As ferramentas de desenvolvimento incluem:
 
 ## Próximos passos
 
-- [ ] Disponibilizar uma interface de linha de comando
 - [ ] Implementar uma API REST com FastAPI
 - [ ] Ampliar a cobertura dos testes
 - [ ] Adicionar Docker e configuração de deploy

@@ -7,6 +7,7 @@ Este documento resume a estrutura e os comportamentos disponíveis no projeto.
 - `src/library_manager/models/models.py` define os modelos `User`, `Book` e `Loan`.
 - `src/library_manager/services/services.py` define `Services`, que valida entradas e coordena as operações da aplicação.
 - `src/library_manager/database/db.py` define `Database`, responsável pelo schema e pela persistência SQLite.
+- `src/library_manager/cli.py` implementa a interface de linha de comando e encaminha as operações para `Services`.
 - `src/library_manager/utils/utils.py` contém validação de nomes e conversão de datas.
 - `tests/` contém testes de serviços, utilitários e banco de dados.
 
@@ -32,4 +33,10 @@ O pacote `library_manager` exporta `User`, `Book`, `Loan` e `Services`.
 - `validar_nome()` rejeita números e caracteres especiais. `processar_data()` converte `DD/MM/AAAA` para `datetime.date` ou retorna `None`.
 - Os testes usam arquivos SQLite temporários e não compartilham o banco padrão `data/app.db`.
 
-O projeto ainda não possui interface de linha de comando nem API REST.
+## Interface de linha de comando
+
+- Execute `poetry run library-manager` para iniciar o CLI. O comando é registrado em `pyproject.toml` e requer a instalação do projeto com `poetry install`.
+- Ao iniciar, o CLI cria as tabelas do banco padrão e apresenta opções para cadastrar usuários e livros, registrar empréstimos e devoluções ou sair.
+- O CLI coleta os dados no terminal e delega validações e operações a `Services`; as datas devem ser informadas no formato `DD/MM/AAAA`.
+
+O projeto ainda não possui API REST.
