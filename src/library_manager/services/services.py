@@ -158,14 +158,14 @@ class Services:
             data_emprestimo = self.database.buscar_emprestimo_ativo(id_livro)
 
             if data_emprestimo is None:
-                warn("Emprestimo não encontrado")
+                warn("Empréstimo não encontrado")
                 raise ValueError
 
             data_emprestimo_processada = date.fromisoformat(
                 data_emprestimo.borrowed_at
             )
             if data_processada < data_emprestimo_processada:
-                warn("A data de devolução não pode ser anterior a de emprestimo")
+                warn("A data de devolução não pode ser anterior a de empréstimo")
                 raise ValueError
 
         except ValueError, TypeError:

@@ -28,3 +28,16 @@ def processar_data(data: str):
         return datetime.strptime(data.strip(), "%d/%m/%Y").date()
     except ValueError:
         return None
+
+
+def criar_menu():
+    """Exibe as opções do CLI, lê a escolha e retorna seu número."""
+    print("\n1. Cadastrar usuário\n"
+          "2. Cadastrar livro\n"
+          "3. Registrar empréstimo\n"
+          "4. Registrar devolução\n"
+          "5. Sair")
+
+    opcao = int(input("Escolha uma opção: "))
+    print()
+    return opcao
