@@ -1,10 +1,9 @@
 from datetime import date
-from warnings import warn
 
 from email_validator import validate_email
 
 from library_manager.database.db import Database
-from library_manager.utils.utils import processar_data, validar_nome
+from library_manager.utils.utils import processar_data, validar_nome, mostrar_tabela
 
 """
 Aplicação das regras de negócios da aplicação
@@ -33,19 +32,15 @@ class Services:
         """
         try:
             if not isinstance(nome, str) or not isinstance(email, str):
-                warn("Nome e e-mail devem ser textos.")
                 raise TypeError
 
             if not nome.strip() or not email.strip():
-                warn("Preencha todos os campos.")
                 raise ValueError
 
             elif len(nome) < 5:
-                warn("O nome deve ter mais de 5 caracteres")
                 raise ValueError
 
             if not validate_email(email):
-                warn("O e-mail inserido é inválido")
                 raise ValueError
 
             if not validar_nome(nome):
@@ -66,18 +61,14 @@ class Services:
         """
         try:
             if not isinstance(titulo, str) or not isinstance(autor, str):
-                warn("Título e autor devem ser textos.")
                 raise TypeError
 
             if not isinstance(ano, int) or isinstance(ano, bool):
-                warn("O ano deve ser um tipo inteiro")
                 raise TypeError
 
             if not autor.strip() or not titulo.strip() or not ano:
-                warn("Preencha todos os campos.")
                 raise ValueError
             if ano <= 0:
-                warn("O ano deve ser maior que 0")
                 raise ValueError
         except ValueError, TypeError:
             return False
@@ -102,7 +93,6 @@ class Services:
                 or not isinstance(titulo_livro, str)
                 or not isinstance(data, str)
             ):
-                warn("E-mail, título e data devem ser textos.")
                 raise TypeError
 
             if (
@@ -110,11 +100,9 @@ class Services:
                 or not titulo_livro.strip()
                 or not data.strip()
             ):
-                warn("Preencha todos os campos.")
                 raise ValueError
 
             if processar_data(data.strip()) is None:
-                warn("Data invalida")
                 raise ValueError
 
         except ValueError, TypeError:
@@ -134,40 +122,81 @@ class Services:
         """
         try:
             if not isinstance(id_livro, int) or isinstance(id_livro, bool):
-                warn("O ID deve ser um inteiro")
                 raise TypeError
 
             if not isinstance(data_devolucao, str):
-                warn("Data deve ser uma string")
                 raise TypeError
 
             if not id_livro or not data_devolucao:
-                warn("Preencha todos os campos.")
                 raise ValueError
 
             if id_livro <= 0:
-                warn("O ID deve ser maior que 0")
                 raise ValueError
 
             data_processada = processar_data(data_devolucao.strip())
 
             if data_processada is None:
-                warn("Data invalida")
                 raise ValueError
 
             data_emprestimo = self.database.buscar_emprestimo_ativo(id_livro)
 
             if data_emprestimo is None:
-                warn("Empréstimo não encontrado")
                 raise ValueError
 
             data_emprestimo_processada = date.fromisoformat(
                 data_emprestimo.borrowed_at
             )
             if data_processada < data_emprestimo_processada:
-                warn("A data de devolução não pode ser anterior a de empréstimo")
                 raise ValueError
 
         except ValueError, TypeError:
             return False
         return self.database.retirar_emprestimo(id_livro, data_devolucao)
+
+    def buscar_usuario(self, email: object):
+        try:
+            if not isinstance(email, str):
+                raise ValueError
+
+            if not validate_email(email.strip()):
+                raise ValueError
+
+        except ValueError:
+            return False
+        return self.database.buscar_usuario(email)
+
+    def buscar_livro(self, titulo: object):
+        try:
+            if not isinstance(titulo, str):
+                raise ValueError
+        except ValueError:
+            return False
+        return self.database.buscar_livro(titulo.strip())
+
+    def buscar_emprestimo_ativo(self, id_livro: object):
+        try:
+            if not isinstance(id_livro, int):
+                raise ValueError
+        except ValueError:
+            return False
+        return self.database.buscar_emprestimo_ativo(id_livro)
+
+    def buscar(self, tabela: object):
+        try:
+            if not isinstance(tabela, str):
+                raise ValueError('Tabela precisa ser uma string.')
+            if tabela not in ["livros", "emprestimos", "usuarios"]:
+                raise ValueError(f"Não existe a tabela '{tabela}'.")
+        except ValueError as e:
+            print(f"Erro: {e}")
+            return False
+
+        return mostrar_tabela(self.database, tabela.strip().lower())
+
+
+
+
+
+
+
+

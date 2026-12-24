@@ -8,8 +8,8 @@ Este documento resume a estrutura e os comportamentos disponíveis no projeto.
 - `src/library_manager/services/services.py` define `Services`, que valida entradas e coordena as operações da aplicação.
 - `src/library_manager/database/db.py` define `Database`, responsável pelo schema e pela persistência SQLite.
 - `src/library_manager/cli.py` implementa a interface de linha de comando e encaminha as operações para `Services`.
-- `src/library_manager/utils/utils.py` contém validação de nomes e conversão de datas.
-- `tests/` contém testes de serviços, utilitários e banco de dados.
+- `src/library_manager/utils/utils.py` contém validação de nomes, conversão de datas e exibição de registros.
+- `tests/` contém testes do CLI, serviços, utilitários e banco de dados.
 
 O pacote `library_manager` exporta `User`, `Book`, `Loan` e `Services`.
 
@@ -36,7 +36,8 @@ O pacote `library_manager` exporta `User`, `Book`, `Loan` e `Services`.
 ## Interface de linha de comando
 
 - Execute `poetry run library-manager` para iniciar o CLI. O comando é registrado em `pyproject.toml` e requer a instalação do projeto com `poetry install`.
-- Ao iniciar, o CLI cria as tabelas do banco padrão e apresenta opções para cadastrar usuários e livros, registrar empréstimos e devoluções ou sair.
-- O CLI coleta os dados no terminal e delega validações e operações a `Services`; as datas devem ser informadas no formato `DD/MM/AAAA`.
+- Ao iniciar, o CLI cria as tabelas do banco padrão e apresenta opções para cadastrar usuários e livros; registrar empréstimos e devoluções; buscar usuário por e-mail, livro por título e empréstimo ativo pelo ID do livro; consultar as tabelas `usuarios`, `livros` e `emprestimos`; ou sair pela opção `0`.
+- O CLI coleta os dados no terminal e delega validações e operações a `Services`. Datas devem ser informadas no formato `DD/MM/AAAA`; entradas não numéricas para ano e ID são informadas ao usuário e retornam ao menu.
+- As operações de cadastro, empréstimo e devolução exibem uma mensagem de sucesso ou falha. As buscas exibem os dados encontrados ou informam quando não há resultado.
 
 O projeto ainda não possui API REST.

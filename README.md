@@ -27,6 +27,7 @@ src/library_manager/
 
 tests/
 ├── test_database.py
+├── test_cli.py
 ├── test_services.py
 └── test_utils.py
 ```
@@ -62,7 +63,15 @@ Depois de instalar o projeto com `poetry install`, inicie o CLI com:
 poetry run library-manager
 ```
 
-O menu permite cadastrar usuários e livros, registrar empréstimos e devoluções ou sair. Informe as datas no formato `DD/MM/AAAA`.
+O menu permite:
+
+- Cadastrar usuários e livros.
+- Registrar empréstimos e devoluções (datas no formato `DD/MM/AAAA`).
+- Buscar usuários por e-mail, livros por título e empréstimos ativos pelo ID do livro.
+- Consultar os registros das tabelas `usuarios`, `livros` e `emprestimos`.
+- Sair pelo menu, escolhendo a opção `0`.
+
+Entradas que precisam ser números inteiros, como o ano de publicação e o ID do livro, são validadas pelo CLI; se o valor não for numérico, ele informa o erro e retorna ao menu.
 
 Os serviços também podem ser utilizados diretamente pelos módulos Python:
 
@@ -99,7 +108,7 @@ Execute a suíte de testes com:
 poetry run pytest
 ```
 
-Os testes cobrem validações auxiliares, criação de usuários e livros e operações de busca e empréstimo em um banco SQLite temporário. Eles não alteram `data/app.db`.
+Os testes cobrem o CLI, validações auxiliares, criação de usuários e livros e operações de busca e empréstimo em um banco SQLite temporário. Eles não alteram `data/app.db`.
 
 ## Qualidade e desenvolvimento
 

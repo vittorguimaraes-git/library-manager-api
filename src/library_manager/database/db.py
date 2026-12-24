@@ -1,7 +1,6 @@
 import sqlite3
 from contextlib import closing
 from pathlib import Path
-from warnings import warn
 
 from library_manager.models.models import Book, Loan, User
 from library_manager.utils.utils import processar_data
@@ -51,18 +50,13 @@ class Database:
 
     def buscar(self, nome_tabela: str):
         """Retorna todas as linhas da tabela permitida ou False se inválida."""
-        try:
-            tabelas = {
-                "usuarios": "usuarios",
-                "livros": "livros",
-                "emprestimos": "emprestimos",
-            }
+        tabelas = {
+            "usuarios": "usuarios",
+            "livros": "livros",
+            "emprestimos": "emprestimos",
+        }
 
-            if nome_tabela not in tabelas:
-                raise ValueError
-
-        except ValueError:
-            warn(f'"{nome_tabela}" tabela não encontrada')
+        if nome_tabela not in tabelas:
             return False
 
         with closing(self.conectar()) as conn, conn:
@@ -151,19 +145,16 @@ class Database:
             livro = self.buscar_livro(titulo_livro.strip())
 
             if livro is None:
-                warn("Livro não encontrado")
                 raise ValueError
 
             usuario = self.buscar_usuario(email_usuario.strip())
 
             if usuario is None:
-                warn("Usuario não encontrado")
                 raise ValueError
 
             data_atual = processar_data(data.strip())
 
             if data_atual is None:
-                warn("Data inválida")
                 raise ValueError
 
             data_sqlite = data_atual.isoformat()
@@ -171,7 +162,6 @@ class Database:
             emprestado = self.buscar_emprestimo_ativo(livro.id)
 
             if emprestado:
-                warn("Esse livro já foi emprestado")
                 raise ValueError
 
         except ValueError:

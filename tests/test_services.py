@@ -1,3 +1,5 @@
+import warnings
+
 import pytest
 
 from library_manager import Services
@@ -33,6 +35,14 @@ class TestServices:
         """Retorna True ao cadastrar nome e e-mail válidos."""
         result = servicer.cadastrar_usuario("eduardo", "test_@gmail.com")
         assert result is True
+
+    def test_validacao_invalida_nao_emite_warning(self, servicer):
+        """Falhas de validação são retornadas sem emitir warnings."""
+        with warnings.catch_warnings(record=True) as emitted:
+            warnings.simplefilter("always")
+            assert servicer.cadastrar_usuario("", "") is False
+
+        assert emitted == []
 
     def test_cadastrar_livro_deve_retornar_true(self, servicer, banco_teste):
         """Retorna True ao cadastrar livro com título, autor e ano válidos."""
