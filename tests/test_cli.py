@@ -1,7 +1,8 @@
 import pytest
 
 from library_manager.cli import main
-from library_manager.models.models import Loan
+from library_manager.database.db import Database
+from library_manager.models.models import Book, Loan, User
 from library_manager.services.services import Services
 
 
@@ -114,3 +115,350 @@ def test_cli_exibe_dados_do_emprestimo_ativo(
     assert "ID do livro: 3" in saida
     assert "Emprestado em: 2026-12-20" in saida
     assert "Devolvido em: Não devolvido" in saida
+
+
+@pytest.mark.parametrize(
+    "resultado, mensagem",
+    [
+        (True, "Empréstimo registrado com sucesso."),
+        (False, "Não foi possível registrar o empréstimo; confira os dados."),
+    ],
+)
+def test_cli_exibe_resultado_ao_registrar_emprestimo(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    resultado: bool,
+    mensagem: str,
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            self.emprestimo_registrado: tuple[object, object, object] | None = None
+
+        def criar_banco(self) -> bool:
+            return True
+
+        def registrar_emprestimo(
+            self, email_usuario: object, titulo_livro: object, data: object
+        ) -> bool:
+            self.emprestimo_registrado = (email_usuario, titulo_livro, data)
+            return resultado
+
+    entradas = iter(
+        ["3", "maria@example.com", "1984", "18/12/2026", "0"]
+    )
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+    services = FakeServices()
+
+    main(services)
+
+    assert mensagem in capsys.readouterr().out
+    assert services.emprestimo_registrado == (
+        "maria@example.com",
+        "1984",
+        "18/12/2026",
+    )
+
+
+@pytest.mark.parametrize(
+    "resultado, mensagem",
+    [
+        (True, "Devolução registrada com sucesso."),
+        (False, "Não foi possível registrar a devolução; confira os dados."),
+    ],
+)
+def test_cli_exibe_resultado_ao_registrar_devolucao(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    resultado: bool,
+    mensagem: str,
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            self.devolucao_registrada: tuple[object, object] | None = None
+
+        def criar_banco(self) -> bool:
+            return True
+
+        def registrar_devolucao(
+            self, id_livro: object, data_devolucao: object
+        ) -> bool:
+            self.devolucao_registrada = (id_livro, data_devolucao)
+            return resultado
+
+    entradas = iter(["4", "12", "19/12/2026", "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+    services = FakeServices()
+
+    main(services)
+
+    assert mensagem in capsys.readouterr().out
+    assert services.devolucao_registrada == (12, "19/12/2026")
+
+
+def test_cli_nao_tenta_devolver_quando_id_nao_e_inteiro(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            self.devolucao_chamada = False
+
+        def criar_banco(self) -> bool:
+            return True
+
+        def registrar_devolucao(
+            self, id_livro: object, data_devolucao: object
+        ) -> bool:
+            self.devolucao_chamada = True
+            return True
+
+    entradas = iter(["4", "doze", "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+    services = FakeServices()
+
+    main(services)
+
+    assert "O ID deve ser um número inteiro." in capsys.readouterr().out
+    assert services.devolucao_chamada is False
+
+
+@pytest.mark.parametrize(
+    "opcao, entrada, resultado, mensagem",
+    [
+        (5, "missing@example.com", None, "Não foi possível encontrar o usuário"),
+        (6, "Missing book", None, "Não foi possível encontrar o livro"),
+    ],
+)
+def test_cli_informa_quando_busca_nao_encontra_registro(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    opcao: int,
+    entrada: str,
+    resultado: None,
+    mensagem: str,
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            pass
+
+        def criar_banco(self) -> bool:
+            return True
+
+        def buscar_usuario(self, email: object) -> object:
+            return resultado
+
+        def buscar_livro(self, titulo: object) -> object:
+            return resultado
+
+    entradas = iter([str(opcao), entrada, "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+
+    main(FakeServices())
+
+    assert mensagem in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "opcao, entrada, resultado, mensagem",
+    [
+        (5, "maria@example.com", User(1, "Maria Silva", "maria@example.com"),
+         "Nome: Maria Silva"),
+        (6, "1984", Book(2, "1984", "George Orwell", 1949), "George Orwell"),
+    ],
+)
+def test_cli_exibe_registro_encontrado(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    opcao: int,
+    entrada: str,
+    resultado: User | Book,
+    mensagem: str,
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            pass
+
+        def criar_banco(self) -> bool:
+            return True
+
+        def buscar_usuario(self, email: object) -> object:
+            return resultado
+
+        def buscar_livro(self, titulo: object) -> object:
+            return resultado
+
+    entradas = iter([str(opcao), entrada, "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+
+    main(FakeServices())
+
+    assert mensagem in capsys.readouterr().out
+
+
+def test_cli_normaliza_nome_da_tabela_antes_de_consultar(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            self.tabela_consultada: object | None = None
+
+        def criar_banco(self) -> bool:
+            return True
+
+        def buscar(self, tabela: object) -> bool:
+            self.tabela_consultada = tabela
+            return True
+
+    entradas = iter(["8", " LIVROS ", "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+    services = FakeServices()
+
+    main(services)
+
+    assert services.tabela_consultada == "livros"
+
+
+def test_cli_cadastra_livro_com_dados_validos(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            self.livro_cadastrado: tuple[object, object, object] | None = None
+
+        def criar_banco(self) -> bool:
+            return True
+
+        def cadastrar_livro(
+            self, titulo: object, autor: object, ano: object
+        ) -> bool:
+            self.livro_cadastrado = (titulo, autor, ano)
+            return True
+
+    entradas = iter(["2", "1984", "George Orwell", "1949", "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+    services = FakeServices()
+
+    main(services)
+
+    assert "Livro cadastrado com sucesso." in capsys.readouterr().out
+    assert services.livro_cadastrado == ("1984", "George Orwell", 1949)
+
+
+def test_cli_informa_quando_nao_existe_emprestimo_ativo(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            self.id_livro_consultado: object | None = None
+
+        def criar_banco(self) -> bool:
+            return True
+
+        def buscar_emprestimo_ativo(self, id_livro: object) -> None:
+            self.id_livro_consultado = id_livro
+            return None
+
+    entradas = iter(["7", "14", "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+    services = FakeServices()
+
+    main(services)
+
+    assert "Não foi possível encontrar um empréstimo ativo" in capsys.readouterr().out
+    assert services.id_livro_consultado == 14
+
+
+@pytest.mark.parametrize("id_livro", ["0", "-3"])
+def test_cli_rejeita_id_nao_positivo_na_busca_de_emprestimo(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    id_livro: str,
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            self.busca_chamada = False
+
+        def criar_banco(self) -> bool:
+            return True
+
+        def buscar_emprestimo_ativo(self, id_livro: object) -> None:
+            self.busca_chamada = True
+            return None
+
+    entradas = iter(["7", id_livro, "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+    services = FakeServices()
+
+    main(services)
+
+    assert "ID inválido." in capsys.readouterr().out
+    assert services.busca_chamada is False
+
+
+def test_cli_informa_opcao_fora_do_intervalo(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            pass
+
+        def criar_banco(self) -> bool:
+            return True
+
+    entradas = iter(["9", "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+
+    main(FakeServices())
+
+    assert "Escolha uma opção entre 0 e 8." in capsys.readouterr().out
+
+
+def test_cli_informa_quando_a_tabela_nao_e_reconhecida(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            self.tabela_consultada: object | None = None
+
+        def criar_banco(self) -> bool:
+            return True
+
+        def buscar(self, tabela: object) -> bool:
+            self.tabela_consultada = tabela
+            return False
+
+    entradas = iter(["8", "desconhecida", "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+    services = FakeServices()
+
+    main(services)
+
+    assert "Não foi possível coletar dados da tabela" in capsys.readouterr().out
+    assert services.tabela_consultada == "desconhecida"
+
+
+def test_cli_informa_quando_tabela_nao_tem_registros(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class EmptyDatabase(Database):
+        def __init__(self) -> None:
+            pass
+
+        def criar_tabelas(self) -> None:
+            pass
+
+        def buscar(self, nome_tabela: str) -> list[tuple[object, ...]]:
+            return []
+
+    entradas = iter(["8", "livros", "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+    services = Services(database=EmptyDatabase())
+
+    main(services)
+
+    assert "Nenhum registro encontrado." in capsys.readouterr().out

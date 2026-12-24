@@ -65,14 +65,20 @@ def mostrar_dados(obj: object) -> None:
 
 def mostrar_tabela(db, tabela: str) -> bool:
     """Imprime as linhas da tabela permitida e indica se ela foi reconhecida."""
+    if tabela not in {"usuarios", "livros", "emprestimos"}:
+        return False
+
+    dados = db.buscar(tabela)
+    if not dados:
+        print("Nenhum registro encontrado.")
+        return True
+
     match tabela:
         case "usuarios":
-            dados = db.buscar(tabela)
             for dado in dados:
                 print(f"\nID: {dado[0]}, Nome: {dado[1]}, E-mail: {dado[2]}")
             return True
         case "livros":
-            dados = db.buscar(tabela)
             for dado in dados:
                 print(
                     f"\nID: {dado[0]}, Título: {dado[1]}, "
@@ -80,7 +86,6 @@ def mostrar_tabela(db, tabela: str) -> bool:
                 )
             return True
         case "emprestimos":
-            dados = db.buscar(tabela)
             for dado in dados:
                 print(
                     f"\nID: {dado[0]}, ID-user: {dado[1]}, "
@@ -88,5 +93,3 @@ def mostrar_tabela(db, tabela: str) -> bool:
                     f"Devolvido em: {dado[4]}"
                 )
             return True
-        case _:
-            return False
