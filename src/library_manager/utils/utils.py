@@ -1,4 +1,3 @@
-import re
 from datetime import datetime
 
 from library_manager.models.models import Book, Loan, User
@@ -6,16 +5,13 @@ from library_manager.models.models import Book, Loan, User
 
 def validar_nome(nome: str) -> bool:
     """Retorna se o nome contém apenas letras e espaços, sem números."""
-    especial = re.findall(r"[^a-zA-Z0-9\s]", nome.strip())
-
-    if especial:
+    if any(letra.isdigit() for letra in nome.strip()):
         return False
 
-    elif any(letra.isdigit() for letra in nome.strip()):
-        return False
-
-    return True
-
+    return all(
+        letra.isalpha() or letra in " -'’"
+        for letra in nome
+    )
 
 def processar_data(data: str):
     """Converte uma data DD/MM/AAAA para date ou retorna None se inválida."""

@@ -14,7 +14,7 @@ class TestUtils:
 
     def test_validar_nome_deve_retornar_true_se_o_nome_valido(self):
         """Retorna True para nome sem caracteres proibidos."""
-        assert validar_nome("eduardo") == True
+        assert validar_nome("Vittor Guimarães") == True
 
     def test_processar_data_deve_retorna_none_se_a_data_informada_for_invalida(self):
         """Retorna None quando a data não segue o formato DD/MM/AAAA."""
