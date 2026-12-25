@@ -2,7 +2,7 @@ import pytest
 
 from library_manager.cli import main
 from library_manager.database.db import Database
-from library_manager.models.models import Book, Loan, User
+from library_manager.models.models import Emprestimo, Livro, Usuario
 from library_manager.services.services import Services
 
 
@@ -101,8 +101,8 @@ def test_cli_exibe_dados_do_emprestimo_ativo(
         def criar_banco(self) -> bool:
             return True
 
-        def buscar_emprestimo_ativo(self, id_livro: object) -> Loan:
-            return Loan(7, 2, 3, "2026-12-20")
+        def buscar_emprestimo_ativo(self, id_livro: object) -> Emprestimo:
+            return Emprestimo(7, 2, 3, "2026-12-20")
 
     entradas = iter(["7", "3", "0"])
     monkeypatch.setattr("builtins.input", lambda _: next(entradas))
@@ -261,9 +261,9 @@ def test_cli_informa_quando_busca_nao_encontra_registro(
 @pytest.mark.parametrize(
     "opcao, entrada, resultado, mensagem",
     [
-        (5, "maria@example.com", User(1, "Maria Silva", "maria@example.com"),
+        (5, "maria@example.com", Usuario(1, "Maria Silva", "maria@example.com"),
          "Nome: Maria Silva"),
-        (6, "1984", Book(2, "1984", "George Orwell", 1949), "George Orwell"),
+        (6, "1984", Livro(2, "1984", "George Orwell", 1949), "George Orwell"),
     ],
 )
 def test_cli_exibe_registro_encontrado(
@@ -271,7 +271,7 @@ def test_cli_exibe_registro_encontrado(
     capsys: pytest.CaptureFixture[str],
     opcao: int,
     entrada: str,
-    resultado: User | Book,
+    resultado: Usuario | Livro,
     mensagem: str,
 ) -> None:
     class FakeServices(Services):

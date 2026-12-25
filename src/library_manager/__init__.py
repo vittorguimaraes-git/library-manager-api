@@ -1,4 +1,4 @@
-from .models.models import Book, Loan, User
+from .models.models import Emprestimo, Livro, Usuario
 from .services.services import Services
 
-__all__ = ["Book", "User", "Loan", "Services"]
+__all__ = ["Usuario", "Livro", "Emprestimo", "Services"]

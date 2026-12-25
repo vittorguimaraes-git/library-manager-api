@@ -1,10 +1,10 @@
 from datetime import datetime
 
-from library_manager.models.models import Book, Loan, User
+from library_manager.models.models import Emprestimo, Livro, Usuario
 
 
 def validar_nome(nome: str) -> bool:
-    """Retorna se o nome contém apenas letras e espaços, sem números."""
+    """Verifica se o nome contém apenas letras e separadores permitidos."""
     if any(letra.isdigit() for letra in nome.strip()):
         return False
 
@@ -40,22 +40,22 @@ def criar_menu() -> int:
 
 def mostrar_dados(obj: object) -> None:
     """Exibe os campos principais de um usuário, livro ou empréstimo."""
-    if isinstance(obj, User):
-        print(f"ID: {obj.id}, Nome: {obj.user}, E-mail: {obj.email}")
-    elif isinstance(obj, Book):
+    if isinstance(obj, Usuario):
+        print(f"ID: {obj.id}, Nome: {obj.nome}, E-mail: {obj.email}")
+    elif isinstance(obj, Livro):
         print(
             f"ID: {obj.id}, "
-            f"Título: {obj.title}, "
-            f"Autor: {obj.author}, "
-            f"Ano de publicação: {obj.publication_year}"
+            f"Título: {obj.titulo}, "
+            f"Autor: {obj.autor}, "
+            f"Ano de publicação: {obj.ano_publicacao}"
         )
-    elif isinstance(obj, Loan):
+    elif isinstance(obj, Emprestimo):
         print(
             f"ID: {obj.id}, "
-            f"ID do usuário: {obj.user_id}, "
-            f"ID do livro: {obj.book_id}, "
-            f"Emprestado em: {obj.borrowed_at}, "
-            f"Devolvido em: {obj.returned_at or 'Não devolvido'}"
+            f"ID do usuário: {obj.id_usuario}, "
+            f"ID do livro: {obj.id_livro}, "
+            f"Emprestado em: {obj.emprestado_em}, "
+            f"Devolvido em: {obj.devolvido_em or 'Não devolvido'}"
         )
 
 

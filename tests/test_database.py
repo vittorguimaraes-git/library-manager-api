@@ -1,7 +1,7 @@
 import pytest
 
 from library_manager.database.db import Database
-from library_manager.models.models import Book, Loan, User
+from library_manager.models.models import Emprestimo, Livro, Usuario
 
 
 @pytest.fixture
@@ -44,16 +44,16 @@ class TestDatabase:
         assert banco_teste.buscar_livro("livro inexistente") is None
 
     def test_buscar_livro_retorna_dados_do_livro_encontrado(self, banco_teste):
-        """Retorna um objeto Book com os dados persistidos."""
+        """Retorna um objeto Livro com os dados persistidos."""
         banco_teste.inserir_livro("1984", "George Orwell", 1949)
 
         livro = banco_teste.buscar_livro("1984")
 
-        assert isinstance(livro, Book)
+        assert isinstance(livro, Livro)
         assert livro.id == 1
-        assert livro.title == "1984"
-        assert livro.author == "George Orwell"
-        assert livro.publication_year == 1949
+        assert livro.titulo == "1984"
+        assert livro.autor == "George Orwell"
+        assert livro.ano_publicacao == 1949
 
     def test_inserir_livro_preserva_capitalizacao_original(self, banco_teste):
         titulo = "O Senhor dos Anéis"
@@ -62,8 +62,8 @@ class TestDatabase:
 
         livro = banco_teste.buscar_livro(titulo)
 
-        assert isinstance(livro, Book)
-        assert livro.title == titulo
+        assert isinstance(livro, Livro)
+        assert livro.titulo == titulo
 
     def test_buscar_livro_ignora_capitalizacao_inclusive_com_acentos(
         self, banco_teste
@@ -72,8 +72,8 @@ class TestDatabase:
 
         livro = banco_teste.buscar_livro("o senhor dos anÉIS")
 
-        assert isinstance(livro, Book)
-        assert livro.title == "O Senhor dos Anéis"
+        assert isinstance(livro, Livro)
+        assert livro.titulo == "O Senhor dos Anéis"
 
     def test_buscar_usuario_por_email_retorna_none_quando_nao_encontrado(
         self, banco_teste
@@ -84,14 +84,14 @@ class TestDatabase:
     def test_buscar_usuario_por_email_retorna_dados_do_usuario_encontrado(
         self, banco_teste
     ):
-        """Retorna um objeto User com os dados persistidos."""
+        """Retorna um objeto Usuario com os dados persistidos."""
         banco_teste.inserir_usuario("usuario", "test@gmail.com")
 
         usuario = banco_teste.buscar_usuario("test@gmail.com")
 
-        assert isinstance(usuario, User)
+        assert isinstance(usuario, Usuario)
         assert usuario.id == 1
-        assert usuario.user == "usuario"
+        assert usuario.nome == "usuario"
         assert usuario.email == "test@gmail.com"
 
     def test_buscar_emprestimo_ativo_deve_retornar_none_quando_nao_encontrado(
@@ -110,12 +110,12 @@ class TestDatabase:
 
         emprestimo = banco_teste.buscar_emprestimo_ativo(1)
 
-        assert isinstance(emprestimo, Loan)
+        assert isinstance(emprestimo, Emprestimo)
         assert emprestimo.id == 1
-        assert emprestimo.user_id == 1
-        assert emprestimo.book_id == 1
-        assert emprestimo.borrowed_at == "2026-12-17"
-        assert emprestimo.returned_at is None
+        assert emprestimo.id_usuario == 1
+        assert emprestimo.id_livro == 1
+        assert emprestimo.emprestado_em == "2026-12-17"
+        assert emprestimo.devolvido_em is None
 
     def test_buscar_emprestimo_por_id_retorna_none_quando_nao_encontrado(
         self, banco_teste
@@ -134,12 +134,12 @@ class TestDatabase:
 
         emprestimo = banco_teste.buscar_emprestimo_por_id(1)
 
-        assert isinstance(emprestimo, Loan)
+        assert isinstance(emprestimo, Emprestimo)
         assert emprestimo.id == 1
-        assert emprestimo.user_id == 1
-        assert emprestimo.book_id == 1
-        assert emprestimo.borrowed_at == "2026-12-17"
-        assert emprestimo.returned_at == "2026-12-18"
+        assert emprestimo.id_usuario == 1
+        assert emprestimo.id_livro == 1
+        assert emprestimo.emprestado_em == "2026-12-17"
+        assert emprestimo.devolvido_em == "2026-12-18"
 
     def test_inserir_emprestimo_retorna_false_se_o_livro_ja_estiver_emprestado(
         self, banco_teste
@@ -197,5 +197,5 @@ class TestDatabase:
         assert banco_teste.buscar_emprestimo_ativo(2) is None
 
         emprestimo = banco_teste.buscar_emprestimo_por_id(1)
-        assert isinstance(emprestimo, Loan)
-        assert emprestimo.returned_at == "2026-12-18"
+        assert isinstance(emprestimo, Emprestimo)
+        assert emprestimo.devolvido_em == "2026-12-18"

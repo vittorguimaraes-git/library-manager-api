@@ -4,22 +4,22 @@ Este documento resume a estrutura e os comportamentos disponíveis no projeto.
 
 ## Organização
 
-- `src/library_manager/models/models.py` define os modelos `User`, `Book` e `Loan`.
+- `src/library_manager/models/models.py` define os modelos `Usuario`, `Livro` e `Emprestimo`.
 - `src/library_manager/services/services.py` define `Services`, que valida entradas e coordena as operações da aplicação.
 - `src/library_manager/database/db.py` define `Database`, responsável pelo schema e pela persistência SQLite.
 - `src/library_manager/cli.py` implementa a interface de linha de comando e encaminha as operações para `Services`.
 - `src/library_manager/utils/utils.py` contém validação de nomes, conversão de datas e exibição de registros.
 - `tests/` contém testes do CLI, serviços, utilitários e banco de dados.
 
-O pacote `library_manager` exporta `User`, `Book`, `Loan` e `Services`.
+O pacote `library_manager` exporta `Usuario`, `Livro`, `Emprestimo` e `Services`.
 
 ## Banco de dados
 
 - O caminho padrão é `data/app.db`. `Database(path)` permite fornecer outro caminho, como o arquivo temporário usado nos testes.
 - `Database.criar_tabelas()` cria as tabelas `usuarios`, `livros` e `emprestimos`. E-mails são únicos e empréstimos têm chaves estrangeiras para usuários e livros.
 - `buscar(nome_tabela)` retorna as linhas da tabela permitida; para nome não reconhecido, retorna `False`.
-- `buscar_usuario(email)` e `buscar_livro(titulo)` retornam instâncias de `User` e `Book`, ou `None`. A busca de livro não diferencia maiúsculas de minúsculas.
-- `buscar_emprestimo_ativo(id_livro)` retorna o `Loan` ativo do livro, ou `None`. `buscar_emprestimo_por_id(id_emprestimo)` também encontra empréstimos já devolvidos.
+- `buscar_usuario(email)` e `buscar_livro(titulo)` retornam instâncias de `Usuario` e `Livro`, ou `None`. A busca de livro não diferencia maiúsculas de minúsculas.
+- `buscar_emprestimo_ativo(id_livro)` retorna o `Emprestimo` ativo do livro, ou `None`. `buscar_emprestimo_por_id(id_emprestimo)` também encontra empréstimos já devolvidos.
 - `inserir_usuario()` e `inserir_livro()` persistem registros. Títulos mantêm a capitalização original; `buscar_livro()` ignora diferenças de caixa usando comparação Unicode.
 - `inserir_emprestimo(email_usuario, titulo_livro, data)` valida a existência do usuário e do livro, o formato da data (`DD/MM/AAAA`) e se o livro já tem empréstimo ativo. Retorna `True` em sucesso ou `False` quando uma validação falha; a data é persistida em ISO (`AAAA-MM-DD`).
 - `retirar_emprestimo(id_livro, data)` registra a devolução do empréstimo ativo e retorna `True` em sucesso ou `False` se não houver empréstimo ativo ou a data não puder ser processada.

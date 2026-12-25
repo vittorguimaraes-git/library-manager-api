@@ -144,7 +144,7 @@ class Services:
                 raise ValueError
 
             data_emprestimo_processada = date.fromisoformat(
-                data_emprestimo.borrowed_at
+                data_emprestimo.emprestado_em
             )
             if data_processada < data_emprestimo_processada:
                 raise ValueError

@@ -2,7 +2,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from library_manager.models.models import Book, Loan, User
+from library_manager.models.models import Emprestimo, Livro, Usuario
 from library_manager.utils.utils import processar_data
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[3] / "data" / "app.db"
@@ -74,7 +74,7 @@ class Database:
 
             return dados
 
-    def buscar_livro(self, titulo: str) -> Book | None:
+    def buscar_livro(self, titulo: str) -> Livro | None:
         """Busca pelo título sem diferenciar maiúsculas, preservando o original."""
         with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
@@ -87,9 +87,9 @@ class Database:
             if dados is None:
                 return None
 
-            return Book(dados[0], dados[1], dados[2], dados[3])
+            return Livro(dados[0], dados[1], dados[2], dados[3])
 
-    def buscar_usuario(self, email: str) -> User | None:
+    def buscar_usuario(self, email: str) -> Usuario | None:
         """Busca usuário pelo e-mail e retorna None quando não encontrado."""
         with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
@@ -99,7 +99,7 @@ class Database:
             if dados is None:
                 return None
 
-            return User(dados[0], dados[1], dados[2])
+            return Usuario(dados[0], dados[1], dados[2])
 
     def buscar_emprestimo_por_id(self, id_emprestimo):
         """Busca empréstimo pelo ID, esteja ele ativo ou devolvido."""
@@ -111,9 +111,9 @@ class Database:
             if dados is None:
                 return None
 
-            return Loan(dados[0], dados[1], dados[2], dados[3], dados[4])
+            return Emprestimo(dados[0], dados[1], dados[2], dados[3], dados[4])
 
-    def buscar_emprestimo_ativo(self, id_livro: int) -> Loan | None:
+    def buscar_emprestimo_ativo(self, id_livro: int) -> Emprestimo | None:
         """Busca o empréstimo ainda não devolvido do livro informado."""
         with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
@@ -126,7 +126,7 @@ class Database:
             if dados is None:
                 return None
 
-            return Loan(dados[0], dados[1], dados[2], dados[3], dados[4])
+            return Emprestimo(dados[0], dados[1], dados[2], dados[3], dados[4])
 
     def inserir_usuario(self, nome: str, email: str):
         """Insere um usuário no banco de dados."""

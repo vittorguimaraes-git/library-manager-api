@@ -21,7 +21,7 @@ O registro das alterações de implementação está em [`docs/ALTERACOES.md`](d
 src/library_manager/
 ├── cli.py      # interface de linha de comando
 ├── database/   # conexão e operações SQLite
-├── models/     # entidades User, Book e Loan
+├── models/     # entidades Usuario, Livro e Emprestimo
 ├── services/   # regras de negócio
 └── utils/      # validações auxiliares
 
@@ -92,10 +92,10 @@ services.registrar_emprestimo("maria@example.com", "1984", "18/12/2026")
 As operações de persistência estão em `library_manager.database.db.Database`. Cada instância pode receber um caminho de banco (`Database(path)`); sem caminho, usa `data/app.db`.
 
 - `inserir_usuario(nome, email)` e `inserir_livro(titulo, autor, ano_publicacao)` gravam registros.
-- `buscar_usuario(email)` e `buscar_livro(titulo)` procuram pelo e-mail e título; retornam objetos `User` e `Book`, respectivamente, ou `None`. A busca de livro não diferencia maiúsculas de minúsculas.
+- `buscar_usuario(email)` e `buscar_livro(titulo)` procuram pelo e-mail e título; retornam objetos `Usuario` e `Livro`, respectivamente, ou `None`. A busca de livro não diferencia maiúsculas de minúsculas.
 - `inserir_emprestimo(email_usuario, titulo_livro, data)` recebe a data como `DD/MM/AAAA` e retorna `True` quando registra o empréstimo. Retorna `False` se o usuário ou livro não existir, a data for inválida ou o livro já tiver empréstimo ativo.
-- `buscar_emprestimo_ativo(id_livro)` retorna o objeto `Loan` ativo do livro ou `None`.
-- `buscar_emprestimo_por_id(id_emprestimo)` retorna o objeto `Loan` pelo ID, esteja ativo ou devolvido, ou `None`.
+- `buscar_emprestimo_ativo(id_livro)` retorna o objeto `Emprestimo` ativo do livro ou `None`.
+- `buscar_emprestimo_por_id(id_emprestimo)` retorna o objeto `Emprestimo` pelo ID, esteja ativo ou devolvido, ou `None`.
 - `retirar_emprestimo(id_livro, data)` registra a devolução do empréstimo ativo e retorna `True` em sucesso ou `False` se não houver empréstimo ativo ou a data for inválida.
 
 Erros do SQLite, como violações de unicidade ou de chave estrangeira, são propagados pelas operações de persistência.
