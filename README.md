@@ -1,45 +1,60 @@
-# Library Manager
+<h1 align="center">Library Manager</h1>
+<p align="center">Sistema de gerenciamento de biblioteca em Python, com SQLite para persistência de dados.</p>
+<p align="center"><strong>Em desenvolvimento · ainda sem API REST</strong></p>
 
-Sistema de gerenciamento de biblioteca em Python, utilizando SQLite para persistência de dados.
+> [!NOTE]
+> Projeto em desenvolvimento. Há modelos, regras de validação, operações SQLite e uma interface de linha de comando (CLI) para usuários, livros e empréstimos.
 
-> **Status:** projeto em desenvolvimento. Há modelos, regras de validação, operações SQLite e uma interface de linha de comando (CLI) para usuários, livros e empréstimos. Ainda não há API REST.
+<p align="center">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/images/capa-escuro.svg">
+<img src="docs/images/capa-claro.svg" alt="Ilustração de livros em uma prateleira" width="100%">
+</picture>
+</p>
 
-## Funcionalidades disponíveis
+<h2>Funcionalidades disponíveis</h2>
 
-- Criar usuários e livros com validação pelos serviços
-- Inserir e consultar usuários e livros no SQLite
-- Registrar empréstimos, consultar empréstimos ativos e buscar por ID
-- Registrar devoluções, validando data e existência de empréstimo ativo
-- Validar nomes e processar datas no formato `DD/MM/AAAA`
-- Usar as funcionalidades pelo CLI no terminal
+<ul>
+<li>Criar usuários e livros com validação pelos serviços</li>
+<li>Inserir e consultar usuários e livros no SQLite</li>
+<li>Registrar empréstimos, consultar empréstimos ativos e buscar por ID</li>
+<li>Registrar devoluções, validando data e existência de empréstimo ativo</li>
+<li>Validar nomes e processar datas no formato <code>DD/MM/AAAA</code></li>
+<li>Usar as funcionalidades pelo CLI no terminal</li>
+</ul>
 
-## Arquitetura
+<h2>Arquitetura</h2>
 
-O registro das alterações de implementação está em [`docs/ALTERACOES.md`](docs/ALTERACOES.md).
+<p>O registro das alterações de implementação está em <a href="docs/ALTERACOES.md"><code>docs/ALTERACOES.md</code></a>.</p>
 
-```text
-src/library_manager/
-├── cli.py      # interface de linha de comando
-├── database/   # conexão e operações SQLite
-├── models/     # entidades Usuario, Livro e Emprestimo
-├── services/   # regras de negócio
-└── utils/      # validações auxiliares
+<h3>Estrutura do projeto</h3>
 
-tests/
-├── test_database.py
-├── test_cli.py
-├── test_services.py
-└── test_utils.py
-```
+<p align="center">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/images/estrutura-escuro.svg">
+<img src="docs/images/estrutura-claro.svg" alt="Árvore do projeto com as pastas src/library_manager, tests e seus arquivos" width="100%">
+</picture>
+</p>
 
-## Requisitos
+<h2>Como as camadas se conectam</h2>
 
-- Python 3.15 ou superior
-- [Poetry](https://python-poetry.org/docs/) para gerenciamento de dependências e ambiente
+<p align="center">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/images/camadas-escuro.svg">
+<img src="docs/images/camadas-claro.svg" alt="Fluxo: CLI, Services, Database e SQLite" width="100%">
+</picture>
+</p>
 
-## Instalação
+<h2>Requisitos</h2>
 
-Clone o repositório e instale as dependências:
+<ul>
+<li>Python 3.15 ou superior</li>
+<li><a href="https://python-poetry.org/docs/">Poetry</a> para gerenciamento de dependências e ambiente</li>
+</ul>
+
+<h2>Instalação</h2>
+
+<p>Clone o repositório e instale as dependências:</p>
 
 ```bash
 git clone https://github.com/vittorguimaraes-git/library-manager-api.git
@@ -47,33 +62,33 @@ cd library-manager-api
 poetry install
 ```
 
-O banco SQLite fica em `data/app.db`. Para criar o arquivo e as tabelas, execute:
+<p>O banco SQLite fica em <code>data/app.db</code>. Para criar o arquivo e as tabelas, execute:</p>
 
 ```bash
 poetry run python -c "from library_manager.database.db import Database; Database().criar_tabelas()"
 ```
 
-O CLI cria as tabelas automaticamente ao iniciar. O arquivo pode ser aberto em ferramentas como o DB Browser for SQLite.
+<p>O CLI cria as tabelas automaticamente ao iniciar. O arquivo pode ser aberto em ferramentas como o DB Browser for SQLite.</p>
 
-## Uso
+<h2>Uso</h2>
 
-Depois de instalar o projeto com `poetry install`, inicie o CLI com:
+<p>Depois de instalar o projeto com <code>poetry install</code>, inicie o CLI com:</p>
 
 ```bash
 poetry run library-manager
 ```
 
-O menu permite:
+<p>O menu permite:</p>
+<ul>
+<li>Cadastrar usuários e livros.</li>
+<li>Registrar empréstimos e devoluções (datas no formato <code>DD/MM/AAAA</code>).</li>
+<li>Buscar usuários por e-mail, livros por título e empréstimos ativos pelo ID do livro.</li>
+<li>Consultar os registros das tabelas <code>usuarios</code>, <code>livros</code> e <code>emprestimos</code>.</li>
+<li>Sair pelo menu, escolhendo a opção <code>0</code>.</li>
+</ul>
+<p>Entradas que precisam ser números inteiros, como o ano de publicação e o ID do livro, são validadas pelo CLI; se o valor não for numérico, ele informa o erro e retorna ao menu.</p>
 
-- Cadastrar usuários e livros.
-- Registrar empréstimos e devoluções (datas no formato `DD/MM/AAAA`).
-- Buscar usuários por e-mail, livros por título e empréstimos ativos pelo ID do livro.
-- Consultar os registros das tabelas `usuarios`, `livros` e `emprestimos`.
-- Sair pelo menu, escolhendo a opção `0`.
-
-Entradas que precisam ser números inteiros, como o ano de publicação e o ID do livro, são validadas pelo CLI; se o valor não for numérico, ele informa o erro e retorna ao menu.
-
-Os serviços também podem ser utilizados diretamente pelos módulos Python:
+<h3>Uso pelo código Python</h3>
 
 ```python
 from library_manager import Services
@@ -85,48 +100,106 @@ services.cadastrar_livro("1984", "George Orwell", 1949)
 services.registrar_emprestimo("maria@example.com", "1984", "18/12/2026")
 ```
 
-`cadastrar_usuario()` e `cadastrar_livro()` retornam `True` após persistir os dados e `False` se a validação falhar. `registrar_emprestimo()` retorna `True` se o empréstimo for registrado e `False` se os dados forem inválidos, o usuário/livro não existir ou o livro já estiver emprestado. `registrar_devolucao(id_livro, data)` registra a devolução do empréstimo ativo daquele livro; a data deve estar no formato `DD/MM/AAAA` e não pode ser anterior à data do empréstimo.
+<p><code>cadastrar_usuario()</code> e <code>cadastrar_livro()</code> retornam <code>True</code> após persistir os dados e <code>False</code> se a validação falhar. <code>registrar_emprestimo()</code> retorna <code>True</code> se o empréstimo for registrado e <code>False</code> se os dados forem inválidos, o usuário/livro não existir ou o livro já estiver emprestado. <code>registrar_devolucao(id_livro, data)</code> registra a devolução do empréstimo ativo daquele livro; a data deve estar no formato <code>DD/MM/AAAA</code> e não pode ser anterior à data do empréstimo.</p>
+<p><code>Services</code> aceita uma dependência de banco no construtor (<code>Services(database=...)</code>), permitindo substituir o banco em testes ou em outras configurações.</p>
 
-`Services` aceita uma dependência de banco no construtor (`Services(database=...)`), permitindo substituir o banco em testes ou em outras configurações.
+<h3>Camada de persistência</h3>
 
-As operações de persistência estão em `library_manager.database.db.Database`. Cada instância pode receber um caminho de banco (`Database(path)`); sem caminho, usa `data/app.db`.
+<p>As operações de persistência estão em <code>library_manager.database.db.Database</code>. Cada instância pode receber um caminho de banco (<code>Database(path)</code>); sem caminho, usa <code>data/app.db</code>.</p>
 
-- `inserir_usuario(nome, email)` e `inserir_livro(titulo, autor, ano_publicacao)` gravam registros.
-- `buscar_usuario(email)` e `buscar_livro(titulo)` procuram pelo e-mail e título; retornam objetos `Usuario` e `Livro`, respectivamente, ou `None`. A busca de livro não diferencia maiúsculas de minúsculas.
-- `inserir_emprestimo(email_usuario, titulo_livro, data)` recebe a data como `DD/MM/AAAA` e retorna `True` quando registra o empréstimo. Retorna `False` se o usuário ou livro não existir, a data for inválida ou o livro já tiver empréstimo ativo.
-- `buscar_emprestimo_ativo(id_livro)` retorna o objeto `Emprestimo` ativo do livro ou `None`.
-- `buscar_emprestimo_por_id(id_emprestimo)` retorna o objeto `Emprestimo` pelo ID, esteja ativo ou devolvido, ou `None`.
-- `retirar_emprestimo(id_livro, data)` registra a devolução do empréstimo ativo e retorna `True` em sucesso ou `False` se não houver empréstimo ativo ou a data for inválida.
+<h3>Referência dos métodos</h3>
 
-Erros do SQLite, como violações de unicidade ou de chave estrangeira, são propagados pelas operações de persistência.
+<p>Cada método abaixo mostra o nome, os parâmetros e o que devolve. Os parâmetros de data sempre seguem o formato <code>DD/MM/AAAA</code>.</p>
 
-## Testes
+<p><strong>Classe <code>Services</code></strong> · regras de negócio</p>
+<table>
+<tr><th align="left" width="42%">Método</th><th align="left">Descrição</th></tr>
+<tr>
+<td valign="top"><code>criar_banco()</code></td>
+<td><p>Cria as tabelas do banco, se ainda não existirem.</p></td>
+</tr>
+<tr>
+<td valign="top"><code>cadastrar_usuario(nome, email)</code></td>
+<td><ul><li><b>nome</b>: nome do usuário.</li><li><b>email</b>: e-mail do usuário.</li></ul><p>Retorna <code>True</code> ao gravar, ou <code>False</code> se a validação falhar.</p></td>
+</tr>
+<tr>
+<td valign="top"><code>cadastrar_livro(titulo, autor, ano_publicacao)</code></td>
+<td><ul><li><b>titulo</b>: título do livro.</li><li><b>autor</b>: nome do autor.</li><li><b>ano_publicacao</b>: ano em número inteiro.</li></ul><p>Retorna <code>True</code> ou <code>False</code>.</p></td>
+</tr>
+<tr>
+<td valign="top"><code>registrar_emprestimo(email_usuario, titulo_livro, data)</code></td>
+<td><ul><li><b>email_usuario</b>: e-mail de um usuário cadastrado.</li><li><b>titulo_livro</b>: título de um livro cadastrado.</li><li><b>data</b>: data do empréstimo.</li></ul><p>Retorna <code>True</code> se registrar. Retorna <code>False</code> se algo não for válido, o usuário ou livro não existir, ou o livro já estiver emprestado.</p></td>
+</tr>
+<tr>
+<td valign="top"><code>registrar_devolucao(id_livro, data)</code></td>
+<td><ul><li><b>id_livro</b>: ID do livro emprestado.</li><li><b>data</b>: data da devolução, que não pode ser anterior à do empréstimo.</li></ul><p>Retorna <code>True</code> se houver empréstimo ativo e a data for válida, ou <code>False</code>.</p></td>
+</tr>
+</table>
 
-Execute a suíte de testes com:
+<p><strong>Classe <code>Database</code></strong> · operações SQLite</p>
+<table>
+<tr><th align="left" width="42%">Método</th><th align="left">Descrição</th></tr>
+<tr>
+<td valign="top"><code>inserir_usuario(nome, email)</code></td>
+<td><p>Grava um registro na tabela de usuários.</p></td>
+</tr>
+<tr>
+<td valign="top"><code>buscar_usuario(email)</code></td>
+<td><p>Procura um usuário pelo e-mail.</p><p>Retorna um <code>Usuario</code> ou <code>None</code>.</p></td>
+</tr>
+<tr>
+<td valign="top"><code>inserir_livro(titulo, autor, ano_publicacao)</code></td>
+<td><p>Grava um registro na tabela de livros.</p></td>
+</tr>
+<tr>
+<td valign="top"><code>buscar_livro(titulo)</code></td>
+<td><p>Procura um livro pelo título, sem diferenciar maiúsculas de minúsculas.</p><p>Retorna um <code>Livro</code> ou <code>None</code>.</p></td>
+</tr>
+<tr>
+<td valign="top"><code>inserir_emprestimo(email_usuario, titulo_livro, data)</code></td>
+<td><p>Registra um empréstimo, desde que o usuário e o livro existam, a data seja válida e o livro esteja disponível.</p><p>Retorna <code>True</code> ou <code>False</code>.</p></td>
+</tr>
+<tr>
+<td valign="top"><code>buscar_emprestimo_ativo(id_livro)</code></td>
+<td><p>Procura o empréstimo em aberto de um livro.</p><p>Retorna um <code>Emprestimo</code> ou <code>None</code>.</p></td>
+</tr>
+<tr>
+<td valign="top"><code>buscar_emprestimo_por_id(id_emprestimo)</code></td>
+<td><p>Procura um empréstimo pelo seu ID, ativo ou já devolvido.</p><p>Retorna um <code>Emprestimo</code> ou <code>None</code>.</p></td>
+</tr>
+<tr>
+<td valign="top"><code>retirar_emprestimo(id_livro, data)</code></td>
+<td><p>Registra a devolução do empréstimo ativo do livro.</p><p>Retorna <code>True</code> em sucesso, ou <code>False</code> se não houver empréstimo ativo ou a data for inválida.</p></td>
+</tr>
+</table>
+
+<p>Erros do SQLite, como violações de unicidade ou de chave estrangeira, são propagados pelas operações de persistência.</p>
+
+<h2>Testes</h2>
 
 ```bash
 poetry run pytest
 ```
 
-Os testes cobrem o CLI, validações auxiliares, criação de usuários e livros e operações de busca e empréstimo em um banco SQLite temporário. Eles não alteram `data/app.db`.
+<p>Os testes cobrem o CLI, validações auxiliares, criação de usuários e livros e operações de busca e empréstimo em um banco SQLite temporário. Eles não alteram <code>data/app.db</code>.</p>
 
-## Qualidade e desenvolvimento
+<h2>Qualidade e desenvolvimento</h2>
 
-As ferramentas de desenvolvimento incluem:
+<ul>
+<li><code>pytest</code> para testes automatizados</li>
+<li><code>isort</code> para organização dos imports</li>
+</ul>
 
-- `pytest` para testes automatizados
-- `isort` para organização dos imports
-
-## Próximos passos
+<h2>Próximos passos</h2>
 
 - [ ] Implementar uma API REST com FastAPI
 - [ ] Ampliar a cobertura dos testes
 - [ ] Adicionar Docker e configuração de deploy
 
-## Origem
+<h2>Origem</h2>
 
-O código inicial veio do repositório [academic-projects](https://github.com/vittorguimaraes-git/academic-projects), atualmente arquivado.
+<p>O código inicial veio do repositório <a href="https://github.com/vittorguimaraes-git/academic-projects">academic-projects</a>, atualmente arquivado.</p>
 
-## Autor
+<h2>Autor</h2>
 
-Vittor Guimarães · [LinkedIn](https://www.linkedin.com/in/vittor-guimar%C3%A3es-0b3a0b42a/)
+<p>Vittor Guimarães · <a href="https://www.linkedin.com/in/vittor-guimar%C3%A3es-0b3a0b42a/">LinkedIn</a></p>
