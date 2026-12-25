@@ -40,7 +40,7 @@ class Services:
             elif len(nome) < 5:
                 raise ValueError
 
-            if not validate_email(email):
+            if not validate_email(email, check_deliverability=False):
                 raise ValueError
 
             if not validar_nome(nome):
@@ -158,7 +158,7 @@ class Services:
             if not isinstance(email, str):
                 raise ValueError
 
-            if not validate_email(email.strip()):
+            if not validate_email(email.strip(), check_deliverability=False):
                 raise ValueError
 
         except ValueError:

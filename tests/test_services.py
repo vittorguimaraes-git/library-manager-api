@@ -36,6 +36,29 @@ class TestServices:
         result = servicer.cadastrar_usuario("eduardo", "test_@gmail.com")
         assert result is True
 
+    @pytest.mark.parametrize("operacao", ["cadastrar", "buscar"])
+    def test_validacao_de_email_nao_consulta_dns(
+        self, servicer, banco_teste, monkeypatch, operacao
+    ):
+        """Valida o formato do e-mail sem depender de uma consulta DNS."""
+
+        def validar_email_offline(email, *, check_deliverability):
+            assert check_deliverability is False
+            return True
+
+        monkeypatch.setattr(
+            "library_manager.services.services.validate_email",
+            validar_email_offline,
+        )
+
+        if operacao == "cadastrar":
+            resultado = servicer.cadastrar_usuario("eduardo", "test@gmail.com")
+            assert resultado is True
+        else:
+            banco_teste.inserir_usuario("eduardo", "test@gmail.com")
+            usuario = servicer.buscar_usuario("test@gmail.com")
+            assert usuario.email == "test@gmail.com"
+
     def test_validacao_invalida_nao_emite_warning(self, servicer):
         """Falhas de validação são retornadas sem emitir warnings."""
         with warnings.catch_warnings(record=True) as emitted:
