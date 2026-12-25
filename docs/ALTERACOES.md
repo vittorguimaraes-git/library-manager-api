@@ -20,7 +20,7 @@ O pacote `library_manager` exporta `User`, `Book`, `Loan` e `Services`.
 - `buscar(nome_tabela)` retorna as linhas da tabela permitida; para nome não reconhecido, retorna `False`.
 - `buscar_usuario(email)` e `buscar_livro(titulo)` retornam instâncias de `User` e `Book`, ou `None`. A busca de livro não diferencia maiúsculas de minúsculas.
 - `buscar_emprestimo_ativo(id_livro)` retorna o `Loan` ativo do livro, ou `None`. `buscar_emprestimo_por_id(id_emprestimo)` também encontra empréstimos já devolvidos.
-- `inserir_usuario()` e `inserir_livro()` persistem registros. Títulos são armazenados em minúsculas.
+- `inserir_usuario()` e `inserir_livro()` persistem registros. Títulos mantêm a capitalização original; `buscar_livro()` ignora diferenças de caixa usando comparação Unicode.
 - `inserir_emprestimo(email_usuario, titulo_livro, data)` valida a existência do usuário e do livro, o formato da data (`DD/MM/AAAA`) e se o livro já tem empréstimo ativo. Retorna `True` em sucesso ou `False` quando uma validação falha; a data é persistida em ISO (`AAAA-MM-DD`).
 - `retirar_emprestimo(id_livro, data)` registra a devolução do empréstimo ativo e retorna `True` em sucesso ou `False` se não houver empréstimo ativo ou a data não puder ser processada.
 - As conexões são fechadas ao final de cada operação, e as transações são controladas pelo contexto da conexão.

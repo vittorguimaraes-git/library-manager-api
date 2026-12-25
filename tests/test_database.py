@@ -55,6 +55,26 @@ class TestDatabase:
         assert livro.author == "George Orwell"
         assert livro.publication_year == 1949
 
+    def test_inserir_livro_preserva_capitalizacao_original(self, banco_teste):
+        titulo = "O Senhor dos Anéis"
+
+        banco_teste.inserir_livro(titulo, "J. R. R. Tolkien", 1954)
+
+        livro = banco_teste.buscar_livro(titulo)
+
+        assert isinstance(livro, Book)
+        assert livro.title == titulo
+
+    def test_buscar_livro_ignora_capitalizacao_inclusive_com_acentos(
+        self, banco_teste
+    ):
+        banco_teste.inserir_livro("O Senhor dos Anéis", "J. R. R. Tolkien", 1954)
+
+        livro = banco_teste.buscar_livro("o senhor dos anÉIS")
+
+        assert isinstance(livro, Book)
+        assert livro.title == "O Senhor dos Anéis"
+
     def test_buscar_usuario_por_email_retorna_none_quando_nao_encontrado(
         self, banco_teste
     ):

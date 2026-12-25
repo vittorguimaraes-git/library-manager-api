@@ -18,7 +18,15 @@ class Database:
         """Abre uma conexão SQLite e habilita as chaves estrangeiras."""
         conn = sqlite3.connect(self.path)
         conn.execute("PRAGMA foreign_keys = ON")
+        conn.create_collation("UNICODE_NOCASE", self._comparar_titulos)
         return conn
+
+    @staticmethod
+    def _comparar_titulos(titulo_a: str, titulo_b: str) -> int:
+        """Compara títulos sem diferenciar maiúsculas, incluindo letras acentuadas."""
+        titulo_a = titulo_a.casefold()
+        titulo_b = titulo_b.casefold()
+        return (titulo_a > titulo_b) - (titulo_a < titulo_b)
 
     def criar_tabelas(self):
         """Cria as tabelas de usuários, livros e empréstimos se necessário."""
@@ -67,11 +75,12 @@ class Database:
             return dados
 
     def buscar_livro(self, titulo: str) -> Book | None:
-        """Busca livro pelo título, ignorando diferenças entre maiúsculas."""
+        """Busca pelo título sem diferenciar maiúsculas, preservando o original."""
         with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
-                f"SELECT * FROM livros WHERE titulo = ?", (titulo.strip().lower(),)
+                "SELECT * FROM livros WHERE titulo = ? COLLATE UNICODE_NOCASE",
+                (titulo.strip(),),
             )
             dados = cursor.fetchone()
 
@@ -128,12 +137,12 @@ class Database:
             )
 
     def inserir_livro(self, titulo: str, autor: str, ano_publicacao: int):
-        """Insere um livro, normalizando título e removendo espaços externos."""
+        """Insere livro preservando a capitalização e removendo espaços externos."""
         with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
                 f"INSERT INTO livros (titulo, autor, ano_publicacao) VALUES (?, ?, ?)",
-                (titulo.strip().lower(), autor.strip(), ano_publicacao),
+                (titulo.strip(), autor.strip(), ano_publicacao),
             )
 
     def inserir_emprestimo(
