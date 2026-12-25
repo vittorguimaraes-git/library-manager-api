@@ -1,0 +1,31 @@
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Instalar o Poetry
+        run: pipx install poetry==2.5.2
+
+      - name: Instalar as dependências
+        run: |
+          poetry env use "$(which python)"
+          poetry install --only main,test
+
+      # Alguns testes de cadastro consultam o DNS de gmail.com para validar o e-mail.
+      - name: Rodar os testes
+        run: poetry run pytest
