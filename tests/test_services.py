@@ -77,6 +77,16 @@ class TestServices:
         emprestimos = servicer.database.buscar("emprestimos")
         assert len(emprestimos) == 1
 
+    def test_buscar_emprestimo_ativo_retorna_false_se_id_for_booleano(
+        self, servicer
+    ):
+        """Não aceita True como ID, embora bool seja subtipo de int."""
+        servicer.cadastrar_usuario("test da silva", "test@gmail.com")
+        servicer.cadastrar_livro("1984", "George Orwell", 1949)
+        servicer.registrar_emprestimo("test@gmail.com", "1984", "18/12/2026")
+
+        assert servicer.buscar_emprestimo_ativo(True) is False
+
     def test_registrar_emprestimo_deve_falhar_se_usuario_nao_existir(
         self, servicer, banco_teste
     ):

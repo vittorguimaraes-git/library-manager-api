@@ -175,9 +175,13 @@ class Services:
 
     def buscar_emprestimo_ativo(self, id_livro: object):
         try:
+            if isinstance(id_livro, bool):
+                raise TypeError
             if not isinstance(id_livro, int):
                 raise ValueError
-        except ValueError:
+            if id_livro <= 0:
+                raise ValueError
+        except (ValueError, TypeError):
             return False
         return self.database.buscar_emprestimo_ativo(id_livro)
 
