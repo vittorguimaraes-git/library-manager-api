@@ -12,22 +12,60 @@ def banco_teste(tmp_path):
     return database
 
 
+def inserir_emprestimo_teste(banco_teste, titulo="1984", data="2026-12-17"):
+    usuario = banco_teste.buscar_usuario("test@gmail.com")
+    livro = banco_teste.buscar_livro(titulo)
+    banco_teste.inserir_emprestimo(usuario.id, livro.id, data)
+
+
 class TestDatabase:
     @pytest.mark.parametrize(
-        "tabela, esperado",
+        "tabela, modelo, esperado",
         [
-            ("usuarios", [(1, "test da silva", "test@gmail.com")]),
-            ("livros", [(1, "1984", "George Orwell", 1949)]),
-            ("emprestimos", [(1, 1, 1, "2026-12-17", None)]),
+            (
+                "usuarios",
+                Usuario,
+                {"id": 1, "nome": "test da silva", "email": "test@gmail.com"},
+            ),
+            (
+                "livros",
+                Livro,
+                {
+                    "id": 1,
+                    "titulo": "1984",
+                    "autor": "George Orwell",
+                    "ano_publicacao": 1949,
+                },
+            ),
+            (
+                "emprestimos",
+                Emprestimo,
+                {
+                    "id": 1,
+                    "id_usuario": 1,
+                    "id_livro": 1,
+                    "emprestado_em": "2026-12-17",
+                    "devolvido_em": None,
+                },
+            ),
         ],
     )
-    def test_buscar_retorna_registros_da_tabela(self, banco_teste, tabela, esperado):
-        """Retorna os registros inseridos na tabela solicitada."""
+    def test_buscar_retorna_models_da_tabela(
+        self, banco_teste, tabela, modelo, esperado
+    ):
+        """Converte as linhas da tabela em instâncias do model correspondente."""
         banco_teste.inserir_usuario("test da silva", "test@gmail.com")
         banco_teste.inserir_livro("1984", "George Orwell", 1949)
-        banco_teste.inserir_emprestimo("test@gmail.com", "1984", "17/12/2026")
+        inserir_emprestimo_teste(banco_teste)
 
-        assert banco_teste.buscar(tabela) == esperado
+        registros = banco_teste.buscar(tabela)
+
+        assert len(registros) == 1
+        assert isinstance(registros[0], modelo)
+        assert {
+            nome_atributo: getattr(registros[0], nome_atributo)
+            for nome_atributo in esperado
+        } == esperado
 
     def test_buscar_retorna_false_se_a_tabela_nao_existir(self, banco_teste):
         """Retorna False para nome de tabela fora da lista permitida."""
@@ -106,7 +144,7 @@ class TestDatabase:
         """Retorna o empréstimo ativo e seus dados associados."""
         banco_teste.inserir_usuario("test da silva", "test@gmail.com")
         banco_teste.inserir_livro("1984", "George Orwell", 1949)
-        banco_teste.inserir_emprestimo("test@gmail.com", "1984", "17/12/2026")
+        inserir_emprestimo_teste(banco_teste)
 
         emprestimo = banco_teste.buscar_emprestimo_ativo(1)
 
@@ -129,8 +167,8 @@ class TestDatabase:
         """Busca empréstimo pelo ID mesmo após sua devolução."""
         banco_teste.inserir_usuario("test da silva", "test@gmail.com")
         banco_teste.inserir_livro("1984", "George Orwell", 1949)
-        banco_teste.inserir_emprestimo("test@gmail.com", "1984", "17/12/2026")
-        assert banco_teste.retirar_emprestimo(1, "18/12/2026") is True
+        inserir_emprestimo_teste(banco_teste)
+        assert banco_teste.retirar_emprestimo(1, "2026-12-18") is True
 
         emprestimo = banco_teste.buscar_emprestimo_por_id(1)
 
@@ -141,45 +179,21 @@ class TestDatabase:
         assert emprestimo.emprestado_em == "2026-12-17"
         assert emprestimo.devolvido_em == "2026-12-18"
 
-    def test_inserir_emprestimo_retorna_false_se_o_livro_ja_estiver_emprestado(
-        self, banco_teste
-    ):
-        """Rejeita novo empréstimo quando o livro já está emprestado."""
-        banco_teste.inserir_usuario("test da silva", "test@gmail.com")
-        banco_teste.inserir_livro("1984", "George Orwell", 1949)
-        banco_teste.inserir_emprestimo("test@gmail.com", "1984", "17/12/2026")
-
-        result = banco_teste.inserir_emprestimo("test@gmail.com", "1984", "17/12/2026")
-        esperado = False
-        assert result == esperado
-
-    @pytest.mark.parametrize(
-        "usuario, titulo_livro, data",
-        [
-            ("test@gmail.com", "livro_inexistente", "17/12/2026"),
-            ("inexistente@gmail.com", "1984", "17/12/2026"),
-        ],
-    )
-    def test_inserir_emprestimo_retorna_false_se_o_usuario_nao_existir_ou_se_livro_nao_existir(
-        self, banco_teste, usuario, titulo_livro, data
-    ):
-        """Retorna False se o usuário ou o livro não estiver cadastrado."""
+    def test_inserir_emprestimo_persiste_ids_e_data_recebidos(self, banco_teste):
+        """Persiste os identificadores e a data ISO recebidos."""
         banco_teste.inserir_usuario("test da silva", "test@gmail.com")
         banco_teste.inserir_livro("1984", "George Orwell", 1949)
 
-        result = banco_teste.inserir_emprestimo(usuario, titulo_livro, data)
-        esperado = False
-        assert result == esperado
+        banco_teste.inserir_emprestimo(1, 1, "2026-12-17")
 
-    def test_inserir_emprestimo_retorna_false_se_data_for_invalida(self, banco_teste):
-        """Retorna False quando a data de empréstimo não pode ser processada."""
-        banco_teste.inserir_usuario("test da silva", "test@gmail.com")
-        banco_teste.inserir_livro("1984", "George Orwell", 1949)
+        emprestimo = banco_teste.buscar("emprestimos")[0]
 
-        assert (
-            banco_teste.inserir_emprestimo("test@gmail.com", "1984", "data_invalida")
-            is False
-        )
+        assert isinstance(emprestimo, Emprestimo)
+        assert emprestimo.id == 1
+        assert emprestimo.id_usuario == 1
+        assert emprestimo.id_livro == 1
+        assert emprestimo.emprestado_em == "2026-12-17"
+        assert emprestimo.devolvido_em is None
 
     def test_retirar_emprestimo_deve_marcar_emprestimo_como_devolvido_nos_registros(
         self, banco_teste
@@ -189,11 +203,11 @@ class TestDatabase:
         banco_teste.inserir_livro("1984", "George Orwell", 1949)
         banco_teste.inserir_livro("Entendendo Algoritmos", "Aditya Bhargava", 2018)
 
-        banco_teste.inserir_emprestimo(
-            "test@gmail.com", "Entendendo Algoritmos", "18/12/2026"
+        inserir_emprestimo_teste(
+            banco_teste, titulo="Entendendo Algoritmos", data="2026-12-18"
         )
 
-        assert banco_teste.retirar_emprestimo(2, "18/12/2026") is True
+        assert banco_teste.retirar_emprestimo(1, "2026-12-18") is True
         assert banco_teste.buscar_emprestimo_ativo(2) is None
 
         emprestimo = banco_teste.buscar_emprestimo_por_id(1)

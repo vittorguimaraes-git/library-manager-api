@@ -1,9 +1,9 @@
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from typing import Literal
 
 from library_manager.models.models import Emprestimo, Livro, Usuario
-from library_manager.utils.utils import processar_data
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[3] / "data" / "app.db"
 
@@ -19,6 +19,7 @@ class Database:
         conn = sqlite3.connect(self.path)
         conn.execute("PRAGMA foreign_keys = ON")
         conn.create_collation("UNICODE_NOCASE", self._comparar_titulos)
+        conn.row_factory = sqlite3.Row
         return conn
 
     @staticmethod
@@ -56,8 +57,10 @@ class Database:
                 f"CREATE TABLE IF NOT EXISTS emprestimos ({colunas['emprestimos']})"
             )
 
-    def buscar(self, nome_tabela: str):
-        """Retorna todas as linhas da tabela permitida ou False se inválida."""
+    def buscar(
+        self, nome_tabela: str
+    ) -> list[Usuario] | list[Livro] | list[Emprestimo] | Literal[False]:
+        """Retorna modelos da tabela permitida ou False se o nome for inválido."""
         tabelas = {
             "usuarios": "usuarios",
             "livros": "livros",
@@ -70,9 +73,35 @@ class Database:
         with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(f"SELECT * FROM {tabelas[nome_tabela]}")
-            dados = cursor.fetchall()
+            linhas = cursor.fetchall()
 
-            return dados
+            match nome_tabela:
+                case "usuarios":
+                    return [
+                        Usuario(linha["id"], linha["nome"], linha["email"])
+                        for linha in linhas
+                    ]
+                case "livros":
+                    return [
+                        Livro(
+                            linha["id"],
+                            linha["titulo"],
+                            linha["autor"],
+                            linha["ano_publicacao"],
+                        )
+                        for linha in linhas
+                    ]
+                case "emprestimos":
+                    return [
+                        Emprestimo(
+                            linha["id"],
+                            linha["id_usuario"],
+                            linha["id_livro"],
+                            linha["emprestado_em"],
+                            linha["devolvido_em"],
+                        )
+                        for linha in linhas
+                    ]
 
     def buscar_livro(self, titulo: str) -> Livro | None:
         """Busca pelo título sem diferenciar maiúsculas, preservando o original."""
@@ -87,7 +116,12 @@ class Database:
             if dados is None:
                 return None
 
-            return Livro(dados[0], dados[1], dados[2], dados[3])
+            return Livro(
+                dados["id"],
+                dados["titulo"],
+                dados["autor"],
+                dados["ano_publicacao"],
+            )
 
     def buscar_usuario(self, email: str) -> Usuario | None:
         """Busca usuário pelo e-mail e retorna None quando não encontrado."""
@@ -99,7 +133,7 @@ class Database:
             if dados is None:
                 return None
 
-            return Usuario(dados[0], dados[1], dados[2])
+            return Usuario(dados["id"], dados["nome"], dados["email"])
 
     def buscar_emprestimo_por_id(self, id_emprestimo):
         """Busca empréstimo pelo ID, esteja ele ativo ou devolvido."""
@@ -111,7 +145,13 @@ class Database:
             if dados is None:
                 return None
 
-            return Emprestimo(dados[0], dados[1], dados[2], dados[3], dados[4])
+            return Emprestimo(
+                dados["id"],
+                dados["id_usuario"],
+                dados["id_livro"],
+                dados["emprestado_em"],
+                dados["devolvido_em"],
+            )
 
     def buscar_emprestimo_ativo(self, id_livro: int) -> Emprestimo | None:
         """Busca o empréstimo ainda não devolvido do livro informado."""
@@ -126,7 +166,13 @@ class Database:
             if dados is None:
                 return None
 
-            return Emprestimo(dados[0], dados[1], dados[2], dados[3], dados[4])
+            return Emprestimo(
+                dados["id"],
+                dados["id_usuario"],
+                dados["id_livro"],
+                dados["emprestado_em"],
+                dados["devolvido_em"],
+            )
 
     def inserir_usuario(self, nome: str, email: str):
         """Insere um usuário no banco de dados."""
@@ -146,63 +192,25 @@ class Database:
             )
 
     def inserir_emprestimo(
-        self, email_usuario: str, titulo_livro: str, data: str
-    ) -> bool:
-        """Registra empréstimo se usuário, livro e data forem válidos e o livro estiver livre."""
-
-        try:
-            livro = self.buscar_livro(titulo_livro.strip())
-
-            if livro is None:
-                raise ValueError
-
-            usuario = self.buscar_usuario(email_usuario.strip())
-
-            if usuario is None:
-                raise ValueError
-
-            data_atual = processar_data(data.strip())
-
-            if data_atual is None:
-                raise ValueError
-
-            data_sqlite = data_atual.isoformat()
-
-            emprestado = self.buscar_emprestimo_ativo(livro.id)
-
-            if emprestado:
-                raise ValueError
-
-        except ValueError:
-            return False
-
+        self, id_usuario: int, id_livro: int, emprestado_em: str
+    ) -> None:
+        """Persiste um empréstimo já validado pelos serviços."""
         with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
                 "INSERT INTO emprestimos (id_usuario, id_livro, emprestado_em) VALUES (?, ?, ?)",
-                (usuario.id, livro.id, data_sqlite),
+                (id_usuario, id_livro, emprestado_em),
             )
 
-            return True
-
-    def retirar_emprestimo(self, id_livro: int, data: str) -> bool:
-        """Registra a devolução do empréstimo ativo do livro na data informada."""
-        try:
-            emprestimo = self.buscar_emprestimo_ativo(id_livro)
-
-            if emprestimo is None:
-                raise ValueError
-
-            data_devolucao = processar_data(data.strip())
-
-            if data_devolucao is None:
-                raise ValueError
-        except ValueError:
-            return False
+    def retirar_emprestimo(
+        self, id_emprestimo: int, data_devolucao: str
+    ) -> bool:
+        """Persiste a data de devolução e informa se um registro foi atualizado."""
         with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
-                "UPDATE emprestimos SET devolvido_em = ?  WHERE id = ? AND id_livro = ?",
-                (data_devolucao.isoformat(), emprestimo.id, id_livro),
+                "UPDATE emprestimos SET devolvido_em = ? "
+                "WHERE id = ? AND devolvido_em IS NULL",
+                (data_devolucao, id_emprestimo),
             )
-        return True
+            return cursor.rowcount > 0

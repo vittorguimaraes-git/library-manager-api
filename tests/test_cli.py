@@ -2,7 +2,8 @@ import pytest
 
 from library_manager.cli import main
 from library_manager.database.db import Database
-from library_manager.exceptions import EmailInvalido, IdInvalido
+from library_manager.exceptions import (EmailInvalido, IdInvalido,
+                                        TabelaInvalida)
 from library_manager.models.models import Emprestimo, Livro, Usuario
 from library_manager.services.services import Services
 
@@ -328,9 +329,11 @@ def test_cli_normaliza_nome_da_tabela_antes_de_consultar(
         def criar_banco(self) -> bool:
             return True
 
-        def buscar(self, tabela: object) -> bool:
+        def buscar(
+            self, tabela: object
+        ) -> list[Usuario] | list[Livro] | list[Emprestimo]:
             self.tabela_consultada = tabela
-            return True
+            return []
 
     entradas = iter(["8", " LIVROS ", "0"])
     monkeypatch.setattr("builtins.input", lambda _: next(entradas))
@@ -339,6 +342,30 @@ def test_cli_normaliza_nome_da_tabela_antes_de_consultar(
     main(services)
 
     assert services.tabela_consultada == "livros"
+
+
+def test_cli_exibe_registros_de_tabela_retornados_pelos_servicos(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            pass
+
+        def criar_banco(self) -> bool:
+            return True
+
+        def buscar(
+            self, tabela: object
+        ) -> list[Usuario] | list[Livro] | list[Emprestimo]:
+            return [Usuario(1, "Maria Silva", "maria@example.com")]
+
+    entradas = iter(["8", "usuarios", "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+
+    main(FakeServices())
+
+    assert "Nome: Maria Silva, E-mail: maria@example.com" in capsys.readouterr().out
 
 
 def test_cli_cadastra_livro_com_dados_validos(
@@ -450,9 +477,11 @@ def test_cli_informa_quando_a_tabela_nao_e_reconhecida(
         def criar_banco(self) -> bool:
             return True
 
-        def buscar(self, tabela: object) -> bool:
+        def buscar(
+            self, tabela: object
+        ) -> list[Usuario] | list[Livro] | list[Emprestimo]:
             self.tabela_consultada = tabela
-            return False
+            raise TabelaInvalida("A tabela informada não é permitida.")
 
     entradas = iter(["8", "desconhecida", "0"])
     monkeypatch.setattr("builtins.input", lambda _: next(entradas))
@@ -460,7 +489,7 @@ def test_cli_informa_quando_a_tabela_nao_e_reconhecida(
 
     main(services)
 
-    assert "Não foi possível coletar dados da tabela" in capsys.readouterr().out
+    assert "Erro: A tabela informada não é permitida." in capsys.readouterr().out
     assert services.tabela_consultada == "desconhecida"
 
 
@@ -475,7 +504,7 @@ def test_cli_informa_quando_tabela_nao_tem_registros(
         def criar_tabelas(self) -> None:
             pass
 
-        def buscar(self, nome_tabela: str) -> list[tuple[object, ...]]:
+        def buscar(self, nome_tabela: str) -> list:
             return []
 
     entradas = iter(["8", "livros", "0"])

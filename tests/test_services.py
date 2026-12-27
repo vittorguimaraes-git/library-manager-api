@@ -10,6 +10,7 @@ from library_manager.exceptions import (AnoInvalido, DataInvalida,
                                         LivroJaEmprestado, LivroNaoEncontrado,
                                         NomeInvalido, TabelaInvalida,
                                         UsuarioInvalido, UsuarioNaoEncontrado)
+from library_manager.models.models import Usuario
 
 
 @pytest.fixture
@@ -164,6 +165,18 @@ class TestServices:
     def test_buscar_retorna_erro_se_tabela_for_invalida(self, servicer):
         with pytest.raises(TabelaInvalida):
             servicer.buscar("tabela_inexistente")
+
+    def test_buscar_retorna_registros_sem_imprimir(self, servicer, capsys):
+        servicer.cadastrar_usuario("Maria Silva", "maria@example.com")
+
+        dados = servicer.buscar("usuarios")
+
+        assert len(dados) == 1
+        assert isinstance(dados[0], Usuario)
+        assert dados[0].id == 1
+        assert dados[0].nome == "Maria Silva"
+        assert dados[0].email == "maria@example.com"
+        assert capsys.readouterr().out == ""
 
     @pytest.mark.parametrize(
         "id_emprestimo, data, erro",

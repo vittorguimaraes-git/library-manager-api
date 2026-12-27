@@ -1,6 +1,53 @@
-from library_manager import Services
+from library_manager import Emprestimo, Livro, Services, Usuario
 from library_manager.exceptions import ErroGerenciadorBiblioteca
-from library_manager.utils.utils import criar_menu, mostrar_dados
+
+
+def _criar_menu() -> int:
+    print(
+        "\n1. Cadastrar usuário\n"
+        "2. Cadastrar livro\n"
+        "3. Registrar empréstimo\n"
+        "4. Registrar devolução\n"
+        "5. Buscar usuário\n"
+        "6. Buscar livro\n"
+        "7. Buscar empréstimos ativo\n"
+        "8. Buscar dados da tabela\n"
+        "0. Sair\n"
+    )
+    opcao = int(input("Escolha uma opção: "))
+    print()
+    return opcao
+
+
+def _mostrar_dados(obj: object) -> None:
+    if isinstance(obj, Usuario):
+        print(f"ID: {obj.id}, Nome: {obj.nome}, E-mail: {obj.email}")
+    elif isinstance(obj, Livro):
+        print(
+            f"ID: {obj.id}, "
+            f"Título: {obj.titulo}, "
+            f"Autor: {obj.autor}, "
+            f"Ano de publicação: {obj.ano_publicacao}"
+        )
+    elif isinstance(obj, Emprestimo):
+        print(
+            f"ID: {obj.id}, "
+            f"ID do usuário: {obj.id_usuario}, "
+            f"ID do livro: {obj.id_livro}, "
+            f"Emprestado em: {obj.emprestado_em}, "
+            f"Devolvido em: {obj.devolvido_em or 'Não devolvido'}"
+        )
+
+
+def _mostrar_tabela(
+    dados: list[Usuario] | list[Livro] | list[Emprestimo],
+) -> None:
+    if not dados:
+        print("Nenhum registro encontrado.")
+        return
+
+    for dado in dados:
+        _mostrar_dados(dado)
 
 
 def _executar_opcao(services: Services, opcao: int) -> bool:
@@ -58,7 +105,7 @@ def _executar_opcao(services: Services, opcao: int) -> bool:
                     "confira os dados."
                 )
             else:
-                mostrar_dados(busca)
+                _mostrar_dados(busca)
         case 6:
             titulo = input("Titulo do livro: ").strip()
             busca = services.buscar_livro(titulo)
@@ -68,7 +115,7 @@ def _executar_opcao(services: Services, opcao: int) -> bool:
                     "confira os dados."
                 )
             else:
-                mostrar_dados(busca)
+                _mostrar_dados(busca)
         case 7:
             try:
                 id_livro = int(input("ID do livro: "))
@@ -83,16 +130,13 @@ def _executar_opcao(services: Services, opcao: int) -> bool:
                     f"livro com o ID '{id_livro}'; confira os dados."
                 )
             else:
-                mostrar_dados(busca)
+                _mostrar_dados(busca)
         case 8:
             tabela = input(
                 "Qual tabela deseja consultar: [Livros, Emprestimos, Usuarios.] "
             )
-            if not services.buscar(tabela.strip().lower()):
-                print(
-                    "Não foi possível coletar dados da tabela; "
-                    "confira os dados na tabela."
-                )
+            tabela = tabela.strip().lower()
+            _mostrar_tabela(services.buscar(tabela))
         case 0:
             return False
         case _:
@@ -110,7 +154,7 @@ def main(services: Services | None = None) -> None:
 
     while True:
         try:
-            opcao = criar_menu()
+            opcao = _criar_menu()
         except ValueError:
             print("Digite o número de uma opção válida.")
             continue

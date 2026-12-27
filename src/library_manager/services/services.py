@@ -10,8 +10,8 @@ from library_manager.exceptions import (AnoInvalido, DataInvalida,
                                         LivroNaoEncontrado, NomeInvalido,
                                         TabelaInvalida, UsuarioInvalido,
                                         UsuarioNaoEncontrado)
-from library_manager.utils.utils import (mostrar_tabela, processar_data,
-                                         validar_nome)
+from library_manager.models.models import Emprestimo, Livro, Usuario
+from library_manager.utils.utils import processar_data, validar_nome
 
 """
 Aplicação das regras de negócios da aplicação
@@ -90,7 +90,7 @@ class Services:
 
         Os campos devem ser textos e a data deve estar no formato DD/MM/AAAA.
         Lança uma exceção específica se os dados forem inválidos, se usuário
-        ou livro não existirem ou se o livro já estiver emprestado.
+        ou livro não existirem, ou se o livro já estiver emprestado.
         """
         if (
             not isinstance(email_usuario, str)
@@ -111,7 +111,8 @@ class Services:
         except EmailNotValidError as erro:
             raise EmailInvalido("O e-mail informado é inválido.") from erro
 
-        if processar_data(data.strip()) is None:
+        data_processada = processar_data(data.strip())
+        if data_processada is None:
             raise DataInvalida("Informe uma data válida no formato DD/MM/AAAA.")
 
         usuario = self.database.buscar_usuario(email_usuario.strip())
@@ -125,10 +126,9 @@ class Services:
         if self.database.buscar_emprestimo_ativo(livro.id) is not None:
             raise LivroJaEmprestado("O livro já possui um empréstimo ativo.")
 
-        if not self.database.inserir_emprestimo(
-            email_usuario, titulo_livro, data
-        ):
-            raise EmprestimoInvalido("Não foi possível registrar o empréstimo.")
+        self.database.inserir_emprestimo(
+            usuario.id, livro.id, data_processada.isoformat()
+        )
 
         return True
 
@@ -171,7 +171,9 @@ class Services:
                 "A devolução não pode ser anterior à data do empréstimo."
             )
 
-        if not self.database.retirar_emprestimo(id_livro, data_devolucao):
+        if not self.database.retirar_emprestimo(
+            data_emprestimo.id, data_processada.isoformat()
+        ):
             raise EmprestimoNaoEncontrado(
                 "Não há empréstimo ativo para esse livro."
             )
@@ -201,7 +203,9 @@ class Services:
             raise IdInvalido("O ID do livro deve ser um inteiro positivo.")
         return self.database.buscar_emprestimo_ativo(id_livro)
 
-    def buscar(self, tabela: object):
+    def buscar(
+        self, tabela: object
+    ) -> list[Usuario] | list[Livro] | list[Emprestimo]:
         if not isinstance(tabela, str):
             raise TabelaInvalida("O nome da tabela deve ser um texto.")
 
@@ -209,7 +213,10 @@ class Services:
         if tabela not in {"livros", "emprestimos", "usuarios"}:
             raise TabelaInvalida(f"A tabela '{tabela}' não é permitida.")
 
-        return mostrar_tabela(self.database, tabela)
+        registros = self.database.buscar(tabela)
+        if registros is False:
+            raise TabelaInvalida(f"A tabela '{tabela}' não é permitida.")
+        return registros
 
 
 
