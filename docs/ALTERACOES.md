@@ -8,7 +8,7 @@ Este documento resume a estrutura e os comportamentos disponíveis no projeto.
 - `src/library_manager/services/services.py` define `Services`, que valida entradas e coordena as operações da aplicação.
 - `src/library_manager/database/db.py` define `Database`, responsável pelo schema e pela persistência SQLite.
 - `src/library_manager/cli.py` implementa a interface de linha de comando e encaminha as operações para `Services`.
-- `src/library_manager/utils/utils.py` contém validação de nomes, conversão de datas e exibição de registros.
+- `src/library_manager/utils/utils.py` contém validação de nomes e conversão de datas.
 - `tests/` contém testes do CLI, serviços, utilitários e banco de dados.
 
 O pacote `library_manager` exporta `Usuario`, `Livro`, `Emprestimo` e `Services`.
@@ -17,12 +17,12 @@ O pacote `library_manager` exporta `Usuario`, `Livro`, `Emprestimo` e `Services`
 
 - O caminho padrão é `data/app.db`. `Database(path)` permite fornecer outro caminho, como o arquivo temporário usado nos testes.
 - `Database.criar_tabelas()` cria as tabelas `usuarios`, `livros` e `emprestimos`. E-mails são únicos e empréstimos têm chaves estrangeiras para usuários e livros.
-- `buscar(nome_tabela)` retorna as linhas da tabela permitida; para nome não reconhecido, retorna `False`.
+- `buscar(nome_tabela)` retorna uma lista de instâncias de `Usuario`, `Livro` ou `Emprestimo`, conforme a tabela; para nome não reconhecido, retorna `False`.
 - `buscar_usuario(email)` e `buscar_livro(titulo)` retornam instâncias de `Usuario` e `Livro`, ou `None`. A busca de livro não diferencia maiúsculas de minúsculas.
 - `buscar_emprestimo_ativo(id_livro)` retorna o `Emprestimo` ativo do livro, ou `None`. `buscar_emprestimo_por_id(id_emprestimo)` também encontra empréstimos já devolvidos.
 - `inserir_usuario()` e `inserir_livro()` persistem registros. Títulos mantêm a capitalização original; `buscar_livro()` ignora diferenças de caixa usando comparação Unicode.
-- `inserir_emprestimo(email_usuario, titulo_livro, data)` valida a existência do usuário e do livro, o formato da data (`DD/MM/AAAA`) e se o livro já tem empréstimo ativo. Retorna `True` em sucesso ou `False` quando uma validação falha; a data é persistida em ISO (`AAAA-MM-DD`).
-- `retirar_emprestimo(id_livro, data)` registra a devolução do empréstimo ativo e retorna `True` em sucesso ou `False` se não houver empréstimo ativo ou a data não puder ser processada.
+- `inserir_emprestimo(id_usuario, id_livro, emprestado_em)` persiste os IDs e a data ISO previamente validados pelos serviços.
+- `retirar_emprestimo(id_emprestimo, data_devolucao)` persiste a data ISO de devolução no empréstimo informado e retorna se uma linha foi atualizada.
 - As conexões são fechadas ao final de cada operação, e as transações são controladas pelo contexto da conexão.
 
 ## Serviços e validações
@@ -31,6 +31,7 @@ O pacote `library_manager` exporta `Usuario`, `Livro`, `Emprestimo` e `Services`
 - `Services.registrar_emprestimo()` valida os tipos, campos obrigatórios e formato da data, e lança exceções específicas se usuário ou livro não existirem ou se o livro já estiver emprestado.
 - `Services.registrar_devolucao()` exige ID de livro inteiro positivo, data válida e não anterior ao empréstimo, além de um empréstimo ativo; violações lançam exceções específicas.
 - Buscas retornam `None` quando não há registro correspondente e lançam exceções específicas quando os parâmetros são inválidos.
+- `Services.buscar()` valida o nome da tabela e retorna os registros; a exibição desses dados é responsabilidade do CLI.
 - `validar_nome()` rejeita números e caracteres especiais. `processar_data()` converte `DD/MM/AAAA` para `datetime.date` ou retorna `None`.
 - Os testes usam arquivos SQLite temporários e não compartilham o banco padrão `data/app.db`.
 

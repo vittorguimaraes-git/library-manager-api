@@ -120,25 +120,29 @@ services.registrar_emprestimo("maria@example.com", "1984", "18/12/2026")
 </tr>
 <tr>
 <td valign="top"><code>cadastrar_usuario(nome, email)</code></td>
-<td><ul><li><b>nome</b>: nome do usuário.</li><li><b>email</b>: e-mail do usuário.</li></ul><p>Retorna <code>True</code> ao gravar, ou <code>False</code> se a validação falhar.</p></td>
+<td><ul><li><b>nome</b>: nome do usuário.</li><li><b>email</b>: e-mail do usuário.</li></ul><p>Retorna <code>True</code> ao gravar. Lança uma exceção específica se os dados forem inválidos.</p></td>
 </tr>
 <tr>
 <td valign="top"><code>cadastrar_livro(titulo, autor, ano_publicacao)</code></td>
-<td><ul><li><b>titulo</b>: título do livro.</li><li><b>autor</b>: nome do autor.</li><li><b>ano_publicacao</b>: ano em número inteiro.</li></ul><p>Retorna <code>True</code> ou <code>False</code>.</p></td>
+<td><ul><li><b>titulo</b>: título do livro.</li><li><b>autor</b>: nome do autor.</li><li><b>ano_publicacao</b>: ano em número inteiro.</li></ul><p>Retorna <code>True</code> ao gravar. Lança uma exceção específica se os dados forem inválidos.</p></td>
 </tr>
 <tr>
 <td valign="top"><code>registrar_emprestimo(email_usuario, titulo_livro, data)</code></td>
-<td><ul><li><b>email_usuario</b>: e-mail de um usuário cadastrado.</li><li><b>titulo_livro</b>: título de um livro cadastrado.</li><li><b>data</b>: data do empréstimo.</li></ul><p>Retorna <code>True</code> se registrar. Retorna <code>False</code> se algo não for válido, o usuário ou livro não existir, ou o livro já estiver emprestado.</p></td>
+<td><ul><li><b>email_usuario</b>: e-mail de um usuário cadastrado.</li><li><b>titulo_livro</b>: título de um livro cadastrado.</li><li><b>data</b>: data do empréstimo.</li></ul><p>Retorna <code>True</code> se registrar. Lança uma exceção específica para dados inválidos, usuário/livro inexistente ou livro já emprestado.</p></td>
 </tr>
 <tr>
 <td valign="top"><code>registrar_devolucao(id_livro, data)</code></td>
-<td><ul><li><b>id_livro</b>: ID do livro emprestado.</li><li><b>data</b>: data da devolução, que não pode ser anterior à do empréstimo.</li></ul><p>Retorna <code>True</code> se houver empréstimo ativo e a data for válida, ou <code>False</code>.</p></td>
+<td><ul><li><b>id_livro</b>: ID do livro emprestado.</li><li><b>data</b>: data da devolução, que não pode ser anterior à do empréstimo.</li></ul><p>Retorna <code>True</code> em sucesso. Lança uma exceção específica se o ID ou data forem inválidos ou não houver empréstimo ativo.</p></td>
 </tr>
 </table>
 
 <p><strong>Classe <code>Database</code></strong> · operações SQLite</p>
 <table>
 <tr><th align="left" width="42%">Método</th><th align="left">Descrição</th></tr>
+<tr>
+<td valign="top"><code>buscar(nome_tabela)</code></td>
+<td><p>Retorna uma lista de objetos do model correspondente à tabela permitida. Retorna uma lista vazia quando não há registros e <code>False</code> para tabela desconhecida.</p></td>
+</tr>
 <tr>
 <td valign="top"><code>inserir_usuario(nome, email)</code></td>
 <td><p>Grava um registro na tabela de usuários.</p></td>
@@ -156,8 +160,8 @@ services.registrar_emprestimo("maria@example.com", "1984", "18/12/2026")
 <td><p>Procura um livro pelo título, sem diferenciar maiúsculas de minúsculas.</p><p>Retorna um <code>Livro</code> ou <code>None</code>.</p></td>
 </tr>
 <tr>
-<td valign="top"><code>inserir_emprestimo(email_usuario, titulo_livro, data)</code></td>
-<td><p>Registra um empréstimo, desde que o usuário e o livro existam, a data seja válida e o livro esteja disponível.</p><p>Retorna <code>True</code> ou <code>False</code>.</p></td>
+<td valign="top"><code>inserir_emprestimo(id_usuario, id_livro, emprestado_em)</code></td>
+<td><p>Persiste os IDs do usuário e do livro e a data já validada no formato ISO.</p></td>
 </tr>
 <tr>
 <td valign="top"><code>buscar_emprestimo_ativo(id_livro)</code></td>
@@ -168,8 +172,8 @@ services.registrar_emprestimo("maria@example.com", "1984", "18/12/2026")
 <td><p>Procura um empréstimo pelo seu ID, ativo ou já devolvido.</p><p>Retorna um <code>Emprestimo</code> ou <code>None</code>.</p></td>
 </tr>
 <tr>
-<td valign="top"><code>retirar_emprestimo(id_livro, data)</code></td>
-<td><p>Registra a devolução do empréstimo ativo do livro.</p><p>Retorna <code>True</code> em sucesso, ou <code>False</code> se não houver empréstimo ativo ou a data for inválida.</p></td>
+<td valign="top"><code>retirar_emprestimo(id_emprestimo, data_devolucao)</code></td>
+<td><p>Persiste a data ISO de devolução no empréstimo indicado.</p><p>Retorna <code>True</code> se algum registro foi atualizado, ou <code>False</code> se não foi encontrado empréstimo ativo.</p></td>
 </tr>
 </table>
 
@@ -178,7 +182,7 @@ services.registrar_emprestimo("maria@example.com", "1984", "18/12/2026")
 <h2>Testes</h2>
 
 ```bash
-poetry run pytest
+poetry run pytest --cov=library_manager --cov-report=term-missing
 ```
 
 <p>Os testes cobrem o CLI, validações auxiliares, criação de usuários e livros e operações de busca e empréstimo em um banco SQLite temporário. Eles não alteram <code>data/app.db</code>.</p>
@@ -187,6 +191,7 @@ poetry run pytest
 
 <ul>
 <li><code>pytest</code> para testes automatizados</li>
+<li><code>pytest-cov</code> para medir a cobertura dos testes</li>
 <li><code>isort</code> para organização dos imports</li>
 </ul>
 
