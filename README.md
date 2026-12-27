@@ -100,7 +100,7 @@ services.cadastrar_livro("1984", "George Orwell", 1949)
 services.registrar_emprestimo("maria@example.com", "1984", "18/12/2026")
 ```
 
-<p><code>cadastrar_usuario()</code> e <code>cadastrar_livro()</code> retornam <code>True</code> após persistir os dados e <code>False</code> se a validação falhar. <code>registrar_emprestimo()</code> retorna <code>True</code> se o empréstimo for registrado e <code>False</code> se os dados forem inválidos, o usuário/livro não existir ou o livro já estiver emprestado. <code>registrar_devolucao(id_livro, data)</code> registra a devolução do empréstimo ativo daquele livro; a data deve estar no formato <code>DD/MM/AAAA</code> e não pode ser anterior à data do empréstimo.</p>
+<p>Os métodos de cadastro, empréstimo e devolução retornam <code>True</code> em sucesso e lançam exceções específicas derivadas de <code>ErroGerenciadorBiblioteca</code> quando uma regra de negócio é violada. A CLI captura essas exceções e exibe a mensagem correspondente. Por exemplo, <code>registrar_emprestimo()</code> informa com exceções distintas se o usuário ou livro não existir ou se o livro já estiver emprestado.</p>
 <p><code>Services</code> aceita uma dependência de banco no construtor (<code>Services(database=...)</code>), permitindo substituir o banco em testes ou em outras configurações.</p>
 
 <h3>Camada de persistência</h3>

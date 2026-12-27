@@ -27,9 +27,10 @@ O pacote `library_manager` exporta `Usuario`, `Livro`, `Emprestimo` e `Services`
 
 ## Serviços e validações
 
-- `Services.cadastrar_usuario()` valida nome e e-mail; `Services.cadastrar_livro()` valida título, autor e ano. Ambos retornam `True` em sucesso ou `False` se os dados não passarem pelas validações.
-- `Services.registrar_emprestimo()` valida os tipos, campos obrigatórios e formato da data, e delega ao banco a verificação de usuário, livro e disponibilidade.
-- `Services.registrar_devolucao()` exige ID de livro inteiro positivo, data válida e não anterior ao empréstimo, além de um empréstimo ativo.
+- `Services.cadastrar_usuario()` valida nome e e-mail; `Services.cadastrar_livro()` valida título, autor e ano. Ambos retornam `True` em sucesso e lançam exceções específicas derivadas de `ErroGerenciadorBiblioteca` se os dados forem inválidos.
+- `Services.registrar_emprestimo()` valida os tipos, campos obrigatórios e formato da data, e lança exceções específicas se usuário ou livro não existirem ou se o livro já estiver emprestado.
+- `Services.registrar_devolucao()` exige ID de livro inteiro positivo, data válida e não anterior ao empréstimo, além de um empréstimo ativo; violações lançam exceções específicas.
+- Buscas retornam `None` quando não há registro correspondente e lançam exceções específicas quando os parâmetros são inválidos.
 - `validar_nome()` rejeita números e caracteres especiais. `processar_data()` converte `DD/MM/AAAA` para `datetime.date` ou retorna `None`.
 - Os testes usam arquivos SQLite temporários e não compartilham o banco padrão `data/app.db`.
 
@@ -37,7 +38,7 @@ O pacote `library_manager` exporta `Usuario`, `Livro`, `Emprestimo` e `Services`
 
 - Execute `poetry run library-manager` para iniciar o CLI. O comando é registrado em `pyproject.toml` e requer a instalação do projeto com `poetry install`.
 - Ao iniciar, o CLI cria as tabelas do banco padrão e apresenta opções para cadastrar usuários e livros; registrar empréstimos e devoluções; buscar usuário por e-mail, livro por título e empréstimo ativo pelo ID do livro; consultar as tabelas `usuarios`, `livros` e `emprestimos`; ou sair pela opção `0`.
-- O CLI coleta os dados no terminal e delega validações e operações a `Services`. Datas devem ser informadas no formato `DD/MM/AAAA`; entradas não numéricas para ano e ID são informadas ao usuário e retornam ao menu.
+- O CLI coleta os dados no terminal e delega validações e operações a `Services`. Datas devem ser informadas no formato `DD/MM/AAAA`; entradas não numéricas para ano e ID são informadas ao usuário e retornam ao menu. Exceções de domínio derivadas de `ErroGerenciadorBiblioteca` são capturadas e apresentadas no terminal.
 - As operações de cadastro, empréstimo e devolução exibem uma mensagem de sucesso ou falha. As buscas exibem os dados encontrados ou informam quando não há resultado.
 
 O projeto ainda não possui API REST.
