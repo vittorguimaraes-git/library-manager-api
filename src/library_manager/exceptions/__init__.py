@@ -1,5 +1,24 @@
-"""Exceções específicas do projeto."""
+"""Exceções públicas do gerenciador da biblioteca."""
 
+from .erros import (AnoInvalido, DataInvalida, EmailInvalido,
+                    EmprestimoInvalido, EmprestimoNaoEncontrado,
+                    ErroGerenciadorBiblioteca, IdInvalido, LivroInvalido,
+                    LivroJaEmprestado, LivroNaoEncontrado, NomeInvalido,
+                    TabelaInvalida, UsuarioInvalido, UsuarioNaoEncontrado)
 
-class ErroGerenciadorBiblioteca(Exception):
-    """Classe base das exceções lançadas pelo gerenciador da biblioteca."""
+__all__ = [
+    "AnoInvalido",
+    "DataInvalida",
+    "EmailInvalido",
+    "EmprestimoInvalido",
+    "EmprestimoNaoEncontrado",
+    "ErroGerenciadorBiblioteca",
+    "IdInvalido",
+    "LivroInvalido",
+    "LivroJaEmprestado",
+    "LivroNaoEncontrado",
+    "NomeInvalido",
+    "TabelaInvalida",
+    "UsuarioInvalido",
+    "UsuarioNaoEncontrado",
+]
