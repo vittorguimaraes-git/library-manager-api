@@ -193,7 +193,7 @@ poetry run pytest
 <h2>Próximos passos</h2>
 
 - [ ] Implementar uma API REST com FastAPI
-- [ ] Ampliar a cobertura dos testes
+- [x] Ampliar a cobertura dos testes
 - [ ] Adicionar Docker e configuração de deploy
 
 <h2>Origem</h2>
