@@ -4,6 +4,12 @@ import pytest
 
 from library_manager import Services
 from library_manager.database.db import Database
+from library_manager.exceptions import (AnoInvalido, DataInvalida,
+                                        EmailInvalido, EmprestimoNaoEncontrado,
+                                        IdInvalido, LivroInvalido,
+                                        LivroJaEmprestado, LivroNaoEncontrado,
+                                        NomeInvalido, TabelaInvalida,
+                                        UsuarioInvalido, UsuarioNaoEncontrado)
 
 
 @pytest.fixture
@@ -22,14 +28,21 @@ def servicer(banco_teste):
 
 class TestServices:
     @pytest.mark.parametrize(
-        "nome, email", [("test", "test@gmail.com"), ("", ""), ("?????", "test@@gmail")]
+        "nome, email, erro",
+        [
+            ("test", "test@gmail.com", NomeInvalido),
+            ("", "", UsuarioInvalido),
+            ("?????", "test@@gmail", EmailInvalido),
+            ("?????", "test@gmail.com", NomeInvalido),
+        ],
     )
-    def test_cadastrar_usuario_deve_retornar_false_se_alguma_validacao_falhar(
-        self, servicer, nome, email, banco_teste
+    def test_cadastrar_usuario_lanca_excecao_se_alguma_validacao_falhar(
+        self, servicer, nome, email, erro
     ):
-        """Retorna False para nome curto, campos vazios ou e-mail inválido."""
+        """Lança a exceção específica para dados de usuário inválidos."""
 
-        assert servicer.cadastrar_usuario(nome, email) is False
+        with pytest.raises(erro):
+            servicer.cadastrar_usuario(nome, email)
 
     def test_cadastrar_usuario_deve_retornar_true(self, servicer, banco_teste):
         """Retorna True ao cadastrar nome e e-mail válidos."""
@@ -60,10 +73,11 @@ class TestServices:
             assert usuario.email == "test@gmail.com"
 
     def test_validacao_invalida_nao_emite_warning(self, servicer):
-        """Falhas de validação são retornadas sem emitir warnings."""
+        """Falhas de validação são lançadas sem emitir warnings."""
         with warnings.catch_warnings(record=True) as emitted:
             warnings.simplefilter("always")
-            assert servicer.cadastrar_usuario("", "") is False
+            with pytest.raises(UsuarioInvalido):
+                servicer.cadastrar_usuario("", "")
 
         assert emitted == []
 
@@ -73,20 +87,21 @@ class TestServices:
         assert result is True
 
     @pytest.mark.parametrize(
-        "titulo,autor,ano",
+        "titulo,autor,ano,erro",
         [
-            ("", "George Orwell", 1949),
-            ("1984", "", 1949),
-            ("1984", "George Orwell", -1),
-            ("1984", "George Orwell", "1949"),
+            ("", "George Orwell", 1949, LivroInvalido),
+            ("1984", "", 1949, LivroInvalido),
+            ("1984", "George Orwell", -1, AnoInvalido),
+            ("1984", "George Orwell", "1949", AnoInvalido),
         ],
     )
-    def test_cadastrar_livro_deve_retornar_false_se_alguma_validacao_falhar(
-        self, servicer, titulo, autor, ano, banco_teste
+    def test_cadastrar_livro_lanca_excecao_se_alguma_validacao_falhar(
+        self, servicer, titulo, autor, ano, erro
     ):
-        """Retorna False para campos vazios, ano não positivo ou tipo incorreto."""
+        """Lança a exceção específica para dados de livro inválidos."""
 
-        assert servicer.cadastrar_livro(titulo, autor, ano) is False
+        with pytest.raises(erro):
+            servicer.cadastrar_livro(titulo, autor, ano)
 
     def test_registrar_emprestimo_deve_retornar_true(self, servicer, banco_teste):
         """Persiste empréstimo quando usuário, livro e data são válidos."""
@@ -100,51 +115,78 @@ class TestServices:
         emprestimos = servicer.database.buscar("emprestimos")
         assert len(emprestimos) == 1
 
-    def test_buscar_emprestimo_ativo_retorna_false_se_id_for_booleano(
-        self, servicer
-    ):
+    def test_buscar_emprestimo_ativo_lanca_erro_se_id_for_booleano(self, servicer):
         """Não aceita True como ID, embora bool seja subtipo de int."""
-        servicer.cadastrar_usuario("test da silva", "test@gmail.com")
-        servicer.cadastrar_livro("1984", "George Orwell", 1949)
-        servicer.registrar_emprestimo("test@gmail.com", "1984", "18/12/2026")
+        with pytest.raises(IdInvalido):
+            servicer.buscar_emprestimo_ativo(True)
 
-        assert servicer.buscar_emprestimo_ativo(True) is False
-
-    def test_registrar_emprestimo_deve_falhar_se_usuario_nao_existir(
+    def test_registrar_emprestimo_lanca_erro_se_usuario_nao_existir(
         self, servicer, banco_teste
     ):
-        """Retorna False e não persiste se o e-mail não estiver cadastrado."""
+        """Lança erro e não persiste se o e-mail não estiver cadastrado."""
         servicer.cadastrar_livro("1984", "George Orwell", 1949)
 
-        result = servicer.registrar_emprestimo(
-            "inexistente@gmail.com", "1984", "18/12/2026"
-        )
-
-        assert result is False
+        with pytest.raises(UsuarioNaoEncontrado):
+            servicer.registrar_emprestimo(
+                "inexistente@gmail.com", "1984", "18/12/2026"
+            )
 
         assert servicer.database.buscar("emprestimos") == []
 
+    def test_registrar_emprestimo_lanca_erro_se_livro_nao_existir(
+        self, servicer
+    ):
+        servicer.cadastrar_usuario("test da silva", "test@gmail.com")
+
+        with pytest.raises(LivroNaoEncontrado):
+            servicer.registrar_emprestimo(
+                "test@gmail.com", "livro inexistente", "18/12/2026"
+            )
+
+    def test_registrar_emprestimo_lanca_erro_se_livro_ja_emprestado(
+        self, servicer
+    ):
+        servicer.cadastrar_usuario("test da silva", "test@gmail.com")
+        servicer.cadastrar_livro("1984", "George Orwell", 1949)
+        servicer.registrar_emprestimo("test@gmail.com", "1984", "18/12/2026")
+
+        with pytest.raises(LivroJaEmprestado):
+            servicer.registrar_emprestimo(
+                "test@gmail.com", "1984", "19/12/2026"
+            )
+
+    def test_registrar_devolucao_lanca_erro_se_nao_ha_emprestimo_ativo(
+        self, servicer
+    ):
+        with pytest.raises(EmprestimoNaoEncontrado):
+            servicer.registrar_devolucao(1, "18/12/2026")
+
+    def test_buscar_retorna_erro_se_tabela_for_invalida(self, servicer):
+        with pytest.raises(TabelaInvalida):
+            servicer.buscar("tabela_inexistente")
+
     @pytest.mark.parametrize(
-        "id_emprestimo, data, esperado",
+        "id_emprestimo, data, erro",
         [
-            (-1, "18/12/2026", False),
-            (0, "18/12/2026", False),
-            (1, 18/12/2026, False),
-            (None, "18/12/2026", False),
-            (1, "data_invalida", False),
-            (1, '17/12/2026', False)
+            (-1, "18/12/2026", IdInvalido),
+            (0, "18/12/2026", IdInvalido),
+            (1, 18 / 12 / 2026, DataInvalida),
+            (None, "18/12/2026", IdInvalido),
+            (1, "data_invalida", DataInvalida),
+            (1, "17/12/2026", DataInvalida),
         ],
     )
-    def test_registrar_devolucao_retorna_false_se_alguma_validacao_falhar(
-        self, servicer, banco_teste, id_emprestimo, data, esperado
+    def test_registrar_devolucao_lanca_excecao_se_alguma_validacao_falhar(
+        self, servicer, banco_teste, id_emprestimo, data, erro
     ):
-        """Retorna False para ID inválido ou data inválida/anterior ao empréstimo."""
+        """Lança a exceção específica para ID ou data de devolução inválidos."""
 
         servicer.cadastrar_livro("1984", "George Orwell", 1949)
         servicer.cadastrar_usuario("test da silva", "test@gmail.com")
         servicer.registrar_emprestimo("test@gmail.com", "1984", "18/12/2026")
 
-        assert servicer.registrar_devolucao(id_emprestimo, data) == esperado
+        with pytest.raises(erro):
+            servicer.registrar_devolucao(id_emprestimo, data)
 
     def test_registrar_devolucao_retorna_true_caso_tudo_ok(
         self, servicer, banco_teste

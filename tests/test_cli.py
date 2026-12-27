@@ -2,6 +2,7 @@ import pytest
 
 from library_manager.cli import main
 from library_manager.database.db import Database
+from library_manager.exceptions import EmailInvalido, IdInvalido
 from library_manager.models.models import Emprestimo, Livro, Usuario
 from library_manager.services.services import Services
 
@@ -42,6 +43,28 @@ def test_cli_exibe_resultado_ao_cadastrar_usuario(
     assert mensagem in capsys.readouterr().out
     assert services.banco_criado is True
     assert services.usuario_cadastrado == ("Maria Silva", "maria@example.com")
+
+
+def test_cli_exibe_excecao_de_dominio_ao_cadastrar_usuario(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class FakeServices(Services):
+        def __init__(self) -> None:
+            pass
+
+        def criar_banco(self) -> bool:
+            return True
+
+        def cadastrar_usuario(self, nome: object, email: object) -> bool:
+            raise EmailInvalido("O e-mail informado é inválido.")
+
+    entradas = iter(["1", "Maria Silva", "email-invalido", "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(entradas))
+
+    main(FakeServices())
+
+    assert "Erro: O e-mail informado é inválido." in capsys.readouterr().out
 
 
 def test_cli_mantem_menu_ativo_quando_opcao_nao_e_numero(
@@ -371,7 +394,7 @@ def test_cli_informa_quando_nao_existe_emprestimo_ativo(
 
 
 @pytest.mark.parametrize("id_livro", ["0", "-3"])
-def test_cli_rejeita_id_nao_positivo_na_busca_de_emprestimo(
+def test_cli_exibe_erro_de_id_invalido_na_busca_de_emprestimo(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     id_livro: str,
@@ -385,7 +408,7 @@ def test_cli_rejeita_id_nao_positivo_na_busca_de_emprestimo(
 
         def buscar_emprestimo_ativo(self, id_livro: object) -> None:
             self.busca_chamada = True
-            return None
+            raise IdInvalido("O ID do livro deve ser um inteiro positivo.")
 
     entradas = iter(["7", id_livro, "0"])
     monkeypatch.setattr("builtins.input", lambda _: next(entradas))
@@ -393,8 +416,8 @@ def test_cli_rejeita_id_nao_positivo_na_busca_de_emprestimo(
 
     main(services)
 
-    assert "ID inválido." in capsys.readouterr().out
-    assert services.busca_chamada is False
+    assert "Erro: O ID do livro deve ser um inteiro positivo." in capsys.readouterr().out
+    assert services.busca_chamada is True
 
 
 def test_cli_informa_opcao_fora_do_intervalo(

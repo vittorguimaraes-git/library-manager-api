@@ -1,9 +1,17 @@
 from datetime import date
 
-from email_validator import validate_email
+from email_validator import EmailNotValidError, validate_email
 
 from library_manager.database.db import Database
-from library_manager.utils.utils import processar_data, validar_nome, mostrar_tabela
+from library_manager.exceptions import (AnoInvalido, DataInvalida,
+                                        EmailInvalido, EmprestimoInvalido,
+                                        EmprestimoNaoEncontrado, IdInvalido,
+                                        LivroInvalido, LivroJaEmprestado,
+                                        LivroNaoEncontrado, NomeInvalido,
+                                        TabelaInvalida, UsuarioInvalido,
+                                        UsuarioNaoEncontrado)
+from library_manager.utils.utils import (mostrar_tabela, processar_data,
+                                         validar_nome)
 
 """
 Aplicação das regras de negócios da aplicação
@@ -27,27 +35,26 @@ class Services:
 
         O nome não pode estar vazio, deve ter ao menos cinco caracteres e não
         pode conter números ou caracteres especiais. O e-mail deve ser válido.
-        Retorna False quando alguma validação falha; caso contrário, persiste
-        o usuário e retorna True.
+        Retorna True em sucesso e lança uma exceção específica se os dados
+        forem inválidos.
         """
+
+        if not isinstance(nome, str) or not isinstance(email, str):
+            raise UsuarioInvalido("Nome e e-mail devem ser strings.")
+
+        if not nome.strip() or not email.strip():
+            raise UsuarioInvalido("Preencha todos os campos.")
+
+        if len(nome.strip()) < 5:
+            raise NomeInvalido("O nome deve ter pelo menos 5 caracteres.")
+
         try:
-            if not isinstance(nome, str) or not isinstance(email, str):
-                raise TypeError
+            validate_email(email, check_deliverability=False)
+        except EmailNotValidError as erro:
+            raise EmailInvalido("O e-mail informado é inválido.") from erro
 
-            if not nome.strip() or not email.strip():
-                raise ValueError
-
-            elif len(nome) < 5:
-                raise ValueError
-
-            if not validate_email(email, check_deliverability=False):
-                raise ValueError
-
-            if not validar_nome(nome):
-                raise ValueError
-
-        except ValueError, TypeError:
-            return False
+        if not validar_nome(nome):
+            raise NomeInvalido("O nome contém caracteres inválidos.")
 
         self.database.inserir_usuario(nome, email)
 
@@ -56,22 +63,21 @@ class Services:
     def cadastrar_livro(self, titulo: object, autor: object, ano: object) -> bool:
         """Cadastra livro com título e autor não vazios e ano inteiro positivo.
 
-        Retorna False quando algum campo tem tipo inválido, está vazio ou o ano
-        não é positivo; caso contrário, persiste o livro e retorna True.
+        Retorna True em sucesso e lança uma exceção específica se os dados
+        forem inválidos.
         """
-        try:
-            if not isinstance(titulo, str) or not isinstance(autor, str):
-                raise TypeError
 
-            if not isinstance(ano, int) or isinstance(ano, bool):
-                raise TypeError
+        if not isinstance(titulo, str) or not isinstance(autor, str):
+            raise LivroInvalido("Título e autor devem ser strings.")
 
-            if not autor.strip() or not titulo.strip() or not ano:
-                raise ValueError
-            if ano <= 0:
-                raise ValueError
-        except ValueError, TypeError:
-            return False
+        if not isinstance(ano, int) or isinstance(ano, bool):
+            raise AnoInvalido("O ano deve ser um número inteiro.")
+
+        if not autor.strip() or not titulo.strip():
+            raise LivroInvalido("Preencha todos os campos.")
+
+        if ano <= 0:
+            raise AnoInvalido("O ano deve ser maior que zero.")
 
         self.database.inserir_livro(titulo, autor, ano)
 
@@ -83,32 +89,48 @@ class Services:
         """Registra empréstimo com e-mail, título e data não vazios.
 
         Os campos devem ser textos e a data deve estar no formato DD/MM/AAAA.
-        A camada de banco também valida se usuário e livro existem e se o livro
-        não possui empréstimo ativo. Retorna True em sucesso e False se uma
-        validação impedir o empréstimo.
+        Lança uma exceção específica se os dados forem inválidos, se usuário
+        ou livro não existirem ou se o livro já estiver emprestado.
         """
+        if (
+            not isinstance(email_usuario, str)
+            or not isinstance(titulo_livro, str)
+            or not isinstance(data, str)
+        ):
+            raise EmprestimoInvalido("E-mail, título e data devem ser textos.")
+
+        if (
+            not email_usuario.strip()
+            or not titulo_livro.strip()
+            or not data.strip()
+        ):
+            raise EmprestimoInvalido("Preencha todos os campos.")
+
         try:
-            if (
-                not isinstance(email_usuario, str)
-                or not isinstance(titulo_livro, str)
-                or not isinstance(data, str)
-            ):
-                raise TypeError
+            validate_email(email_usuario.strip(), check_deliverability=False)
+        except EmailNotValidError as erro:
+            raise EmailInvalido("O e-mail informado é inválido.") from erro
 
-            if (
-                not email_usuario.strip()
-                or not titulo_livro.strip()
-                or not data.strip()
-            ):
-                raise ValueError
+        if processar_data(data.strip()) is None:
+            raise DataInvalida("Informe uma data válida no formato DD/MM/AAAA.")
 
-            if processar_data(data.strip()) is None:
-                raise ValueError
+        usuario = self.database.buscar_usuario(email_usuario.strip())
+        if usuario is None:
+            raise UsuarioNaoEncontrado("O usuário informado não foi encontrado.")
 
-        except ValueError, TypeError:
-            return False
+        livro = self.database.buscar_livro(titulo_livro.strip())
+        if livro is None:
+            raise LivroNaoEncontrado("O livro informado não foi encontrado.")
 
-        return self.database.inserir_emprestimo(email_usuario, titulo_livro, data)
+        if self.database.buscar_emprestimo_ativo(livro.id) is not None:
+            raise LivroJaEmprestado("O livro já possui um empréstimo ativo.")
+
+        if not self.database.inserir_emprestimo(
+            email_usuario, titulo_livro, data
+        ):
+            raise EmprestimoInvalido("Não foi possível registrar o empréstimo.")
+
+        return True
 
     def registrar_devolucao(
         self, id_livro: object, data_devolucao: object
@@ -117,85 +139,77 @@ class Services:
 
         O ID deve ser um inteiro positivo (booleanos não são aceitos) e a data
         deve ser um texto válido no formato DD/MM/AAAA, não anterior à data do
-        empréstimo. Retorna False se os dados forem inválidos ou não houver
-        empréstimo ativo; caso contrário, retorna o resultado da persistência.
+        empréstimo. Lança uma exceção específica se os dados forem inválidos
+        ou não houver empréstimo ativo.
         """
-        try:
-            if not isinstance(id_livro, int) or isinstance(id_livro, bool):
-                raise TypeError
 
-            if not isinstance(data_devolucao, str):
-                raise TypeError
+        if not isinstance(id_livro, int) or isinstance(id_livro, bool):
+            raise IdInvalido("ID deve ser um inteiro.")
 
-            if not id_livro or not data_devolucao:
-                raise ValueError
+        if id_livro <= 0:
+            raise IdInvalido("O ID deve ser maior que zero.")
 
-            if id_livro <= 0:
-                raise ValueError
+        if not isinstance(data_devolucao, str) or not data_devolucao.strip():
+            raise DataInvalida("Informe a data da devolução.")
+        data_processada = processar_data(data_devolucao.strip())
 
-            data_processada = processar_data(data_devolucao.strip())
+        if data_processada is None:
+            raise DataInvalida("Informe uma data válida no formato DD/MM/AAAA.")
 
-            if data_processada is None:
-                raise ValueError
+        data_emprestimo = self.database.buscar_emprestimo_ativo(id_livro)
 
-            data_emprestimo = self.database.buscar_emprestimo_ativo(id_livro)
-
-            if data_emprestimo is None:
-                raise ValueError
-
-            data_emprestimo_processada = date.fromisoformat(
-                data_emprestimo.emprestado_em
+        if data_emprestimo is None:
+            raise EmprestimoNaoEncontrado(
+                "Não há empréstimo ativo para esse livro."
             )
-            if data_processada < data_emprestimo_processada:
-                raise ValueError
 
-        except ValueError, TypeError:
-            return False
-        return self.database.retirar_emprestimo(id_livro, data_devolucao)
+        data_emprestimo_processada = date.fromisoformat(
+            data_emprestimo.emprestado_em
+        )
+        if data_processada < data_emprestimo_processada:
+            raise DataInvalida(
+                "A devolução não pode ser anterior à data do empréstimo."
+            )
+
+        if not self.database.retirar_emprestimo(id_livro, data_devolucao):
+            raise EmprestimoNaoEncontrado(
+                "Não há empréstimo ativo para esse livro."
+            )
+        return True
 
     def buscar_usuario(self, email: object):
+        if not isinstance(email, str) or not email.strip():
+            raise EmailInvalido("Informe um endereço de e-mail válido.")
+
         try:
-            if not isinstance(email, str):
-                raise ValueError
-
-            if not validate_email(email.strip(), check_deliverability=False):
-                raise ValueError
-
-        except ValueError:
-            return False
+            validate_email(email.strip(), check_deliverability=False)
+        except EmailNotValidError as erro:
+            raise EmailInvalido("O e-mail informado é inválido.") from erro
         return self.database.buscar_usuario(email)
 
     def buscar_livro(self, titulo: object):
-        try:
-            if not isinstance(titulo, str):
-                raise ValueError
-        except ValueError:
-            return False
+        if not isinstance(titulo, str) or not titulo.strip():
+            raise LivroInvalido("Informe um título válido.")
         return self.database.buscar_livro(titulo.strip())
 
     def buscar_emprestimo_ativo(self, id_livro: object):
-        try:
-            if isinstance(id_livro, bool):
-                raise TypeError
-            if not isinstance(id_livro, int):
-                raise ValueError
-            if id_livro <= 0:
-                raise ValueError
-        except (ValueError, TypeError):
-            return False
+        if (
+            isinstance(id_livro, bool)
+            or not isinstance(id_livro, int)
+            or id_livro <= 0
+        ):
+            raise IdInvalido("O ID do livro deve ser um inteiro positivo.")
         return self.database.buscar_emprestimo_ativo(id_livro)
 
     def buscar(self, tabela: object):
-        try:
-            if not isinstance(tabela, str):
-                raise ValueError('Tabela precisa ser uma string.')
-            if tabela not in ["livros", "emprestimos", "usuarios"]:
-                raise ValueError(f"Não existe a tabela '{tabela}'.")
-        except ValueError as e:
-            print(f"Erro: {e}")
-            return False
+        if not isinstance(tabela, str):
+            raise TabelaInvalida("O nome da tabela deve ser um texto.")
 
-        return mostrar_tabela(self.database, tabela.strip().lower())
+        tabela = tabela.strip().lower()
+        if tabela not in {"livros", "emprestimos", "usuarios"}:
+            raise TabelaInvalida(f"A tabela '{tabela}' não é permitida.")
+
+        return mostrar_tabela(self.database, tabela)
 
 
 
