@@ -8,6 +8,9 @@ class ErroGerenciadorBiblioteca(Exception):
 class UsuarioInvalido(ErroGerenciadorBiblioteca):
     """Indica dados de usuário inválidos."""
 
+class UsuarioJaCadastrado(ErroGerenciadorBiblioteca):
+    """Indica que já existe um usuário cadastrado com o e-mail."""
+    pass
 
 class EmailInvalido(UsuarioInvalido):
     """Indica um endereço de e-mail inválido."""

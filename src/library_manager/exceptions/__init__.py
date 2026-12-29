@@ -4,7 +4,7 @@ from .erros import (AnoInvalido, DataInvalida, EmailInvalido,
                     EmprestimoInvalido, EmprestimoNaoEncontrado,
                     ErroGerenciadorBiblioteca, IdInvalido, LivroInvalido,
                     LivroJaEmprestado, LivroNaoEncontrado, NomeInvalido,
-                    TabelaInvalida, UsuarioInvalido, UsuarioNaoEncontrado)
+                    TabelaInvalida, UsuarioInvalido, UsuarioNaoEncontrado, UsuarioJaCadastrado)
 
 __all__ = [
     "AnoInvalido",
@@ -21,4 +21,5 @@ __all__ = [
     "TabelaInvalida",
     "UsuarioInvalido",
     "UsuarioNaoEncontrado",
+    "UsuarioJaCadastrado",
 ]
