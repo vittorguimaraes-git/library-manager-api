@@ -76,9 +76,13 @@ def _executar_opcao(services: Services, opcao: int) -> bool:
             print()
         case 3:
             email = input("E-mail do usuário: ")
-            titulo = input("Titulo do livro: ")
+            try:
+                id_livro = int(input("ID do livro: "))
+            except ValueError:
+                print("O ID deve ser um número inteiro.\n")
+                return True
             data = input("Data: ").strip()
-            if services.registrar_emprestimo(email, titulo, data):
+            if services.registrar_emprestimo(email, id_livro, data):
                 print("Empréstimo registrado com sucesso.")
             else:
                 print("Não foi possível registrar o empréstimo; confira os dados.")
@@ -109,13 +113,13 @@ def _executar_opcao(services: Services, opcao: int) -> bool:
         case 6:
             titulo = input("Titulo do livro: ").strip()
             busca = services.buscar_livro(titulo)
-            if busca is None:
+            if not busca:
                 print(
                     f"Não foi possível encontrar o livro '{titulo}'; "
                     "confira os dados."
                 )
             else:
-                _mostrar_dados(busca)
+                _mostrar_tabela(busca)
         case 7:
             try:
                 id_livro = int(input("ID do livro: "))
@@ -147,10 +151,19 @@ def _executar_opcao(services: Services, opcao: int) -> bool:
 
 def main(services: Services | None = None) -> None:
     """Executa o menu interativo e encaminha as ações aos serviços."""
-    if services is None:
-        services = Services()
-
-    services.criar_banco()
+    try:
+        if services is None:
+            services = Services()
+        services.criar_banco()
+    except ErroGerenciadorBiblioteca as erro:
+        print(
+            "Erro ao inicializar o banco "
+            f"[{type(erro).__name__}]: {erro}"
+        )
+        return
+    except (EOFError, KeyboardInterrupt):
+        print("\nEncerrando o Library Manager.")
+        return
 
     while True:
         try:
@@ -158,12 +171,18 @@ def main(services: Services | None = None) -> None:
         except ValueError:
             print("Digite o número de uma opção válida.")
             continue
+        except (EOFError, KeyboardInterrupt):
+            print("\nEncerrando o Library Manager.")
+            break
 
         try:
             if not _executar_opcao(services, opcao):
                 break
         except ErroGerenciadorBiblioteca as erro:
-            print(f"Erro: {erro}\n")
+            print(f"Erro [{type(erro).__name__}]: {erro}\n")
+        except (EOFError, KeyboardInterrupt):
+            print("\nEncerrando o Library Manager.")
+            break
 
 
 if __name__ == "__main__":

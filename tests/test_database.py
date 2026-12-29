@@ -14,7 +14,7 @@ def banco_teste(tmp_path):
 
 def inserir_emprestimo_teste(banco_teste, titulo="1984", data="2026-12-17"):
     usuario = banco_teste.buscar_usuario("test@gmail.com")
-    livro = banco_teste.buscar_livro(titulo)
+    livro = banco_teste.buscar_livro(titulo)[0]
     banco_teste.inserir_emprestimo(usuario.id, livro.id, data)
 
 
@@ -77,16 +77,20 @@ class TestDatabase:
         """Retorna lista vazia quando a tabela válida não contém registros."""
         assert banco_teste.buscar("usuarios") == []
 
-    def test_buscar_livro_retorna_none_quando_nao_encontrado(self, banco_teste):
-        """Retorna None quando não existe livro com o título pesquisado."""
-        assert banco_teste.buscar_livro("livro inexistente") is None
+    def test_buscar_livro_retorna_lista_vazia_quando_nao_encontrado(
+        self, banco_teste
+    ):
+        """Retorna uma lista vazia quando não existe livro com o título."""
+        assert banco_teste.buscar_livro("livro inexistente") == []
 
-    def test_buscar_livro_retorna_dados_do_livro_encontrado(self, banco_teste):
-        """Retorna um objeto Livro com os dados persistidos."""
+    def test_buscar_livro_retorna_lista_com_livro_encontrado(self, banco_teste):
+        """Retorna uma lista contendo o model do livro encontrado."""
         banco_teste.inserir_livro("1984", "George Orwell", 1949)
 
-        livro = banco_teste.buscar_livro("1984")
+        livros = banco_teste.buscar_livro("1984")
 
+        assert len(livros) == 1
+        livro = livros[0]
         assert isinstance(livro, Livro)
         assert livro.id == 1
         assert livro.titulo == "1984"
@@ -98,8 +102,10 @@ class TestDatabase:
 
         banco_teste.inserir_livro(titulo, "J. R. R. Tolkien", 1954)
 
-        livro = banco_teste.buscar_livro(titulo)
+        livros = banco_teste.buscar_livro(titulo)
 
+        assert len(livros) == 1
+        livro = livros[0]
         assert isinstance(livro, Livro)
         assert livro.titulo == titulo
 
@@ -108,10 +114,35 @@ class TestDatabase:
     ):
         banco_teste.inserir_livro("O Senhor dos Anéis", "J. R. R. Tolkien", 1954)
 
-        livro = banco_teste.buscar_livro("o senhor dos anÉIS")
+        livros = banco_teste.buscar_livro("o senhor dos anÉIS")
 
+        assert len(livros) == 1
+        livro = livros[0]
         assert isinstance(livro, Livro)
         assert livro.titulo == "O Senhor dos Anéis"
+
+    def test_buscar_livro_retorna_todos_os_livros_com_o_titulo(self, banco_teste):
+        banco_teste.inserir_livro("1984", "George Orwell", 1949)
+        banco_teste.inserir_livro("1984", "George Orwell", 1949)
+
+        livros = banco_teste.buscar_livro("1984")
+
+        assert all(isinstance(livro, Livro) for livro in livros)
+        assert sorted(livro.id for livro in livros) == [1, 2]
+
+    def test_buscar_livro_por_id_retorna_none_quando_nao_encontrado(
+        self, banco_teste
+    ):
+        assert banco_teste.buscar_livro_por_id(1) is None
+
+    def test_buscar_livro_por_id_retorna_um_livro(self, banco_teste):
+        banco_teste.inserir_livro("1984", "George Orwell", 1949)
+
+        livro = banco_teste.buscar_livro_por_id(1)
+
+        assert isinstance(livro, Livro)
+        assert livro.id == 1
+        assert livro.titulo == "1984"
 
     def test_buscar_usuario_por_email_retorna_none_quando_nao_encontrado(
         self, banco_teste

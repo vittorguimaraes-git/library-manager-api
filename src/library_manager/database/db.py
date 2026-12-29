@@ -9,13 +9,19 @@ DEFAULT_DB_PATH = Path(__file__).resolve().parents[3] / "data" / "app.db"
 
 
 class Database:
+    """Acesso ao banco SQLite da biblioteca."""
+
     def __init__(self, path: str | Path | None = None):
         """Inicializa o banco no caminho informado ou no caminho padrão."""
         self.path = Path(path) if path is not None else DEFAULT_DB_PATH
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def conectar(self):
-        """Abre uma conexão SQLite e habilita as chaves estrangeiras."""
+        """Abre uma conexão SQLite configurada para o projeto.
+
+        Habilita as chaves estrangeiras, registra a comparação de títulos
+        UNICODE_NOCASE e permite acessar as colunas pelo nome.
+        """
         conn = sqlite3.connect(self.path)
         conn.execute("PRAGMA foreign_keys = ON")
         conn.create_collation("UNICODE_NOCASE", self._comparar_titulos)
@@ -59,7 +65,7 @@ class Database:
 
     def buscar(
         self, nome_tabela: str
-    ) -> list[Usuario] | list[Livro] | list[Emprestimo] | Literal[False]:
+    ) -> list[Usuario] | list[Livro] | list[Emprestimo] | Literal[False] | None:
         """Retorna modelos da tabela permitida ou False se o nome for inválido."""
         tabelas = {
             "usuarios": "usuarios",
@@ -103,19 +109,35 @@ class Database:
                         for linha in linhas
                     ]
 
-    def buscar_livro(self, titulo: str) -> Livro | None:
-        """Busca pelo título sem diferenciar maiúsculas, preservando o original."""
+    def buscar_livro(self, titulo: str) -> list[Livro]:
+        """Busca livros pelo título, sem diferenciar maiúsculas, ou retorna lista vazia."""
         with closing(self.conectar()) as conn, conn:
             cursor = conn.cursor()
             cursor.execute(
                 "SELECT * FROM livros WHERE titulo = ? COLLATE UNICODE_NOCASE",
                 (titulo.strip(),),
             )
-            dados = cursor.fetchone()
+            dados = cursor.fetchall()
+            return [
+                Livro(
+                    linha["id"],
+                    linha["titulo"],
+                    linha["autor"],
+                    linha["ano_publicacao"],
+                )
+                for linha in dados
+            ]
 
+    def buscar_livro_por_id(self, id_livro: int) -> Livro | None:
+        """Busca um livro no acervo pelo seu ID."""
+        with closing(self.conectar()) as conn, conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT * FROM livros WHERE id = ?", (id_livro,)
+            )
+            dados = cursor.fetchone()
             if dados is None:
                 return None
-
             return Livro(
                 dados["id"],
                 dados["titulo"],
